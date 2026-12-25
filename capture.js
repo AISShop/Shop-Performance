@@ -52,7 +52,7 @@ function draw(o) {
     RK.forEach((q, i) => { const X = PAD + (mw ? mw + GAP : 0) + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
       q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = pw < 440 ? 96 : 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
         R(X + IN, y + 6, 34, 32, 10, v.bad ? '#ffdada' : v.no <= 3 ? '#8fd400' : '#edf2e6'); T(v.no, X + IN + 17, y + 27, 14, v.bad ? '#a51f1f' : K.ink, 700, 'center');
-        x.font = `400 13px ${FF}`; if (pw < 330) v = { ...v, sub: '' }; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, K.mute, 400, 'right', bw * .45);
+        x.font = `400 13px ${FF}`; if (pw < 330) v = { ...v, sub: '' }; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, v.rm ? K.bad : K.mute, 400, 'right', bw * .45);
         R(bx, y + 28, bw, 9, 5, '#d9e4cc'); if (v.f > 0) R(bx, y + 28, Math.max(5, bw * v.f / 100), 9, 5, BC[v.col]); if (v.tick != null) R(bx + bw * v.tick - 1.5, y + 25, 3, 15, 1.5, K.ink);
         T(v.val, e, y + 19, 18, v.bad ? K.bad : K.ink, 700, 'right'); T(v.vs, e, y + 37, 12, K.mute, 400, 'right', vw); }); });
   }
