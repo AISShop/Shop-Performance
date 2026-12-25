@@ -1,9 +1,9 @@
 // วาดหน้าสรุปทั้งหน้าเป็นรูปเดียว (PNG) ให้พอดีจอ บันทึก คัดลอก หรือแชร์ได้
 (function () {
 'use strict';
-const K = { bg: '#e9f3dc', ink: '#1b3312', mute: '#4c6040', line: '#e3ebd9', ok: '#3f7d00', warn: '#a35200', bad: '#c02a2a', last: '#b23a08' };
+const K = { bg: '#e9f3dc', ink: '#1b3312', mute: '#4c6040', line: '#e3ebd9', ok: '#3f7d00', warn: '#a35200', bad: '#c02a2a', last: '#b23a08', foc: '#13290a' };
 const D = { mute: '#cfe0c0', line: '#345024', ok: '#b6f03c', bad: '#ff9c8c', warn: '#ffc044', last: '#ffb38a' };
-const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6' };
+const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6', foc: '#8fd400' };
 const W = 460, GAP = 14, PAD = 26, HEAD = 74, IN = 18, FF = "Prompt,'Noto Sans Thai',sans-serif";
 function layout(n, tot, h, bh) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
   if (!n && !tot) return { c: 0, r: 0, w: 1240, H: HEAD + PAD * 2 + bh + 22, span: 0 };
@@ -47,12 +47,12 @@ function draw(o) {
   const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];
   if (o.total) tile(o.total, ...at(0), L.span * W + (L.span - 1) * GAP, true); o.cards.forEach((c, i) => tile(c, ...at(i + L.span), W));
   if (bh) {   // Top 5 / Bottom 5
-    const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), mw = o.mix ? 330 : 0, pw = (L.w - PAD * 2 - GAP - (mw ? mw + GAP : 0)) / 2, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
+    const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), mw = o.mix ? 330 : 0, pw = (L.w - PAD * 2 - (RK.length - 1) * GAP - (mw ? mw + GAP : 0)) / RK.length, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
     if (mw) { R(PAD, y0, mw, bh, 18, '#fff'); T('Free vs Year', PAD + IN, y0 + 36, 20, K.ink, 700); mixDonut(o.mix, PAD + mw / 2, y0 + 56 + (bh - 130) / 2, Math.min(74, (bh - 150) / 2 + 8), 20, 27, 'Year'); mixRows(o.mix, PAD + 40, y0 + bh - 48, mw - 80, 15, 27); }
     RK.forEach((q, i) => { const X = PAD + (mw ? mw + GAP : 0) + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
-      q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
+      q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = pw < 440 ? 96 : 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
         R(X + IN, y + 6, 34, 32, 10, v.bad ? '#ffdada' : v.no <= 3 ? '#8fd400' : '#edf2e6'); T(v.no, X + IN + 17, y + 27, 14, v.bad ? '#a51f1f' : K.ink, 700, 'center');
-        x.font = `400 13px ${FF}`; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, K.mute, 400, 'right', bw * .45);
+        x.font = `400 13px ${FF}`; if (pw < 330) v = { ...v, sub: '' }; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, K.mute, 400, 'right', bw * .45);
         R(bx, y + 28, bw, 9, 5, '#d9e4cc'); if (v.f > 0) R(bx, y + 28, Math.max(5, bw * v.f / 100), 9, 5, BC[v.col]); if (v.tick != null) R(bx + bw * v.tick - 1.5, y + 25, 3, 15, 1.5, K.ink);
         T(v.val, e, y + 19, 18, v.bad ? K.bad : K.ink, 700, 'right'); T(v.vs, e, y + 37, 12, K.mute, 400, 'right', vw); }); });
   }
