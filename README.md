@@ -7,3 +7,6 @@ Trade-in (iPhone 17 / 18 / Duo), Care Plus, Tablet, Finance, Smart Watch
 - `apps-script/AISShopImport.gs` ดึงไฟล์จากโฟลเดอร์ Google Drive
 
 repo นี้เป็นสาธารณะ ข้อมูลจริง เป้า และรหัสทุกชนิดไม่เก็บที่นี่
+
+## ปิดข้อมูลส่วนตัวในไฟล์ต้นฉบับ
+เพิ่ม `apps-script/MaskFiles.gs` เป็นไฟล์ใหม่ในโปรเจกต์ Apps Script เดียวกัน รัน `testMask` > `maskNow` > `installMask`
