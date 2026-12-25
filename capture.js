@@ -13,7 +13,7 @@ function layout(n, tot, h, bh) {   // เลือกจำนวนคอลั
 }
 function draw(o) {
   const RK = o.ranks || [], RH = 52, bh = RK.length ? 60 + Math.max(...RK.map((x) => x.rows.length)) * RH + 8 : 0;
-  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(0, ...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12, L = layout(o.cards.length, o.total, h, bh);
+  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(0, ...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), MX = o.cards.some((c) => c && c.mix) ? 74 : 0, h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12 + MX, L = layout(o.cards.length, o.total, h, bh);
   const cv = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (L.w * L.H))), x = cv.getContext('2d'); cv.width = Math.floor(L.w * k); cv.height = Math.floor(L.H * k); x.scale(k, k); x.textBaseline = 'alphabetic';
   const T = (s, a, b, z, c, w, al, mw) => { x.font = `${w || 400} ${z}px ${FF}`; x.fillStyle = c; x.textAlign = al || 'left'; s = String(s); if (mw && x.measureText(s).width > mw) { while (s.length > 1 && x.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; } x.fillText(s, a, b); return x.measureText(s).width; };
   const R = (a, b, w, H, r, c) => { x.fillStyle = c; x.beginPath(); r = Math.min(r, w / 2, H / 2); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + H, r); x.arcTo(a + w, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fill(); };
@@ -25,6 +25,10 @@ function draw(o) {
     const up = (s2, X, top, c2) => { if (s2 === '') return; x.save(); x.translate(X + 3.6, top); x.rotate(-Math.PI / 2); T(s2, 0, 0, 10, c2, 600, 'right'); x.restore(); };
     y.v.forEach((v, i) => { up(y.g(v), col(i), Y + 4, !v ? (dk ? '#8ea67d' : '#93a386') : v < 0 ? C.bad : C.ok); if (y.hasB) up(y.g(y.w[i]), col(i), Y + 36, C.last); T(i + 1, col(i), Y + 34 + (y.hasB ? 32 : 0) + 8, 9, v == null ? (dk ? '#8ea67d' : '#93a386') : dk ? '#fff' : K.ink, 400, 'center'); });
   }
+  // โดนัทสัดส่วน Year / Free
+  function mixDonut(m, cx, cy, r, lw, z, sub) { const s0 = -Math.PI / 2, e = s0 + m.py * Math.PI * 2, g = m.py > 0 && m.pf > 0 ? .035 : 0; x.lineWidth = lw; x.lineCap = 'butt'; [[s0 + g, e - g, '#3f7d00'], [e + g, s0 + Math.PI * 2 - g, '#f2a516']].forEach(([p, q, k2]) => { if (q > p) { x.strokeStyle = k2; x.beginPath(); x.arc(cx, cy, r, p, q); x.stroke(); } }); T(Math.round(m.py * 100) + '%', cx, cy + (sub ? 3 : z * .36), z, K.ink, 700, 'center'); if (sub) T(sub, cx, cy + 20, 12, K.mute, 400, 'center'); }
+  const pct = (v) => (v * 100).toFixed(1) + '%', num = (v) => Number(v).toLocaleString('en-US');
+  function mixRows(m, a, b, w, z, gap) { [['Year', m.py, m.y, '#3f7d00'], ['Free', m.pf, m.f, '#f2a516']].forEach(([t, v, n, k2], i) => { const y = b + i * gap; R(a, y - z * .8, 11, 11, 3, k2); T(t, a + 19, y, z, K.mute); T(pct(v), a + w * .62, y, z + 1, K.ink, 700, 'right'); T(num(n), a + w, y, z, K.mute, 400, 'right'); }); }
   function tile(c, a, b, w, dk) {
     const C = dk ? { ...K, ...D, ink: '#fff' } : K; R(a, b, w, h, 18, dk ? K.ink : '#fff'); let pw = 0;
     if (c.pill) { x.font = `600 13px ${FF}`; pw = x.measureText(c.pill[0]).width + 20; R(a + w - IN - pw, b + IN, pw, 24, 12, PB[c.pill[1]]); T(c.pill[0], a + w - IN - pw / 2, b + IN + 17, 13, K[c.pill[1]], 600, 'center'); }
@@ -37,14 +41,15 @@ function draw(o) {
     const sx = a + IN + 142, sr = a + IN + bw, y0 = cy - c.st.length * 25 / 2;
     c.st.forEach(([t, v, q], i) => { const y = y0 + i * 25; T(t, sx, y + 17, 13, C.mute); T(v, sr, y + 17, 14, q ? C[q] : C.ink, 700, 'right', sr - sx - 60); if (i < c.st.length - 1) ln(sx, y + 25, sr, y + 25, C.line, 1); });
     if (wide) { const X = a + W + 14, cw = w - W - 14 - IN, H = h - IN * 2 - 74 - 46 - (hasB ? 32 : 0), y = b + IN + 70; T('รายวัน ' + c.day.t, X, y - 12, 13, C.mute, 600); chart(c, X, y, cw, dk, H); }
-    else { T('รายวัน ' + c.day.t, a + IN, my + mid + 16, 12, C.mute, 600); chart(c, a + IN, my + mid + 24, w - IN * 2, dk); }
+    else { if (c.mix) { ln(a + IN, my + mid + 6, a + w - IN, my + mid + 6, C.line, 1); mixDonut(c.mix, cx, my + mid + 41, 23, 9, 13); mixRows(c.mix, sx, my + mid + 34, sr - sx, 13, 22); } const z = my + mid + MX; T('รายวัน ' + c.day.t, a + IN, z + 16, 12, C.mute, 600); chart(c, a + IN, z + 24, w - IN * 2, dk); }
   }
   R(0, 0, L.w, L.H, 0, K.bg); T(o.title, PAD, PAD + 26, 27, K.ink, 700); T(o.sub, PAD, PAD + 50, 14, K.mute); T('Shop Performance', L.w - PAD, PAD + 26, 17, K.ink, 700, 'right');
   const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];
   if (o.total) tile(o.total, ...at(0), L.span * W + (L.span - 1) * GAP, true); o.cards.forEach((c, i) => tile(c, ...at(i + L.span), W));
   if (bh) {   // Top 5 / Bottom 5
-    const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), pw = (L.w - PAD * 2 - GAP) / 2, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
-    RK.forEach((q, i) => { const X = PAD + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
+    const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), mw = o.mix ? 330 : 0, pw = (L.w - PAD * 2 - GAP - (mw ? mw + GAP : 0)) / 2, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
+    if (mw) { R(PAD, y0, mw, bh, 18, '#fff'); T('Free vs Year', PAD + IN, y0 + 36, 20, K.ink, 700); mixDonut(o.mix, PAD + mw / 2, y0 + 56 + (bh - 130) / 2, Math.min(74, (bh - 150) / 2 + 8), 20, 27, 'Year'); mixRows(o.mix, PAD + 40, y0 + bh - 48, mw - 80, 15, 27); }
+    RK.forEach((q, i) => { const X = PAD + (mw ? mw + GAP : 0) + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
       q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
         R(X + IN, y + 6, 34, 32, 10, v.bad ? '#ffdada' : v.no <= 3 ? '#8fd400' : '#edf2e6'); T(v.no, X + IN + 17, y + 27, 14, v.bad ? '#a51f1f' : K.ink, 700, 'center');
         x.font = `400 13px ${FF}`; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, K.mute, 400, 'right', bw * .45);
