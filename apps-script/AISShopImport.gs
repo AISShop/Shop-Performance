@@ -13,6 +13,7 @@
  */
 var AIS_START = '2026-12-01';      // วันเริ่มระบบ
 var AIS_LOOKBACK_DAYS = 4;         // รอบปกติดูย้อนกี่วัน
+var AIS_VER = 'v2-';               // เปลี่ยนเมื่อเพิ่มคอลัมน์ เพื่อให้ไฟล์เดิมถูกอ่านใหม่
 var AIS_CHUNK = 1000;              // แถวต่อการส่ง 1 ครั้ง
 var AIS_MAX_MS = 270000;           // หยุดก่อนชนเพดาน 6 นาที รอบถัดไปทำต่อ
 
@@ -46,7 +47,7 @@ function aisRun_(since) {
     if (since < AIS_START) since = AIS_START;
     var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0;
     if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return; }
-    files.forEach(function (f) { f.md5 = aisMd5_(f.blob.getBytes()); });
+    files.forEach(function (f) { f.md5 = AIS_VER + aisMd5_(f.blob.getBytes()); });
     var seen = {};
     for (var s = 0; s < files.length; s += 200) aisRpc_('import_seen', { p_md5: files.slice(s, s + 200).map(function (f) { return f.md5; }) }).forEach(function (m) { seen[m] = 1; });
     // เก่าไปใหม่ เพื่อให้ไฟล์แก้ไขที่ส่งมาทีหลังเป็นตัวสุดท้าย
