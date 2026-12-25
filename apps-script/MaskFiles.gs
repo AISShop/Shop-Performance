@@ -3,6 +3,7 @@
  * วางในโปรเจกต์เดียวกับ AISShopImport.gs (เพิ่มเป็นไฟล์ใหม่ ไม่ต้องแก้ไฟล์เดิม)
  *
  * ทุกช่องที่ระบบไม่ใช้ = XXXX เหลือเฉพาะช่องใน AIS_DAILY_COLS / AIS_CARE_COLS
+ * IMEI = XXXX ด้วย เพราะระบบเช็กเครื่องยกเลิกของ Care Plus เสร็จตั้งแต่ตอนนำเข้าแล้ว (ฐานข้อมูลอ่าน XXXX เป็นค่าว่าง)
  * สำเนาที่ปิดแล้วอยู่ในโฟลเดอร์ Shop-Masked ใช้นำเข้าใหม่ได้ ยอดเท่าเดิม
  * ต้นฉบับย้ายไปถังขยะ (กู้คืนได้ 30 วัน จากนั้น Google ลบถาวร) เมื่ออ่านสำเนาแล้วตรงกับต้นฉบับทุกแถวเท่านั้น
  *
@@ -10,6 +11,7 @@
  */
 var MASK_FOLDER = 'Shop-Masked';
 var MASK_TEXT = 'XXXX';
+var MASK_IMEI = ['SERIAL NO', 'order_imei_number'];
 var MASK_MAX_MS = 200000;
 
 function testMask() { maskRun_(true); }
@@ -77,9 +79,9 @@ function maskText_(name, text) {
   text = text.replace(/^\uFEFF/, '');
   var a = aisParse_(name, text), daily = a.kind === 'DAILY', o;
   if (daily) {
-    var L = text.split(/\r?\n/), H = L[0].split('|'), h = H.map(function (x) { return x.trim(); }), keep = maskKeep_(h, AIS_DAILY_COLS), pt = h.indexOf('PRODUCT TYPE'), sn = h.indexOf('SERIAL NO');
+    var L = text.split(/\r?\n/), H = L[0].split('|'), h = H.map(function (x) { return x.trim(); }), keep = maskKeep_(h, AIS_DAILY_COLS);
     o = [L[0]];
-    for (var i = 1; i < L.length; i++) if (L[i].trim()) { var v = L[i].split('|'), dev = (v[pt] || '').trim() === 'DEVICE'; o.push(v.map(function (x, k) { return keep[k] && !(k === sn && !dev) ? maskSafe_(h[k], x) : maskCell_(x); }).join('|')); }
+    for (var i = 1; i < L.length; i++) if (L[i].trim()) { var v = L[i].split('|'); o.push(v.map(function (x, k) { return keep[k] ? maskSafe_(h[k], x) : maskCell_(x); }).join('|')); }
     o = o.join('\r\n');
   } else {
     var R = Utilities.parseCsv(text), ck = maskKeep_(R[0].map(function (x) { return x.trim(); }), AIS_CARE_COLS), q = function (x) { return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
@@ -88,10 +90,10 @@ function maskText_(name, text) {
   o = '\uFEFF' + o;
   var b = aisParse_(name, o); if (a.rows.length !== b.rows.length) throw new Error('จำนวนแถวไม่ตรง');
   var C = daily ? AIS_DAILY_COLS : AIS_CARE_COLS;
-  for (var j = 0; j < a.rows.length; j++) for (var c = 0; c < C.length; c++) { var x0 = a.rows[j][c]; if (typeof x0 === 'string') x0 = aisVal_(maskSafe_(C[c], x0)); if (x0 !== b.rows[j][c]) throw new Error('แถว ' + (j + 2) + ' ช่อง ' + C[c] + ' ไม่ตรงกับต้นฉบับ'); }
+  for (var j = 0; j < a.rows.length; j++) for (var c = 0; c < C.length; c++) { var x0 = a.rows[j][c]; if (MASK_IMEI.indexOf(C[c]) >= 0) x0 = x0 === null ? null : MASK_TEXT; else if (typeof x0 === 'string') x0 = aisVal_(maskSafe_(C[c], x0)); if (x0 !== b.rows[j][c]) throw new Error('แถว ' + (j + 2) + ' ช่อง ' + C[c] + ' ไม่ตรงกับต้นฉบับ'); }
   return o;
 }
-function maskKeep_(h, want) { var k = {}; want.forEach(function (w) { if (w) k[h.indexOf(w)] = 1; }); return k; }
+function maskKeep_(h, want) { var k = {}; want.forEach(function (w) { if (w && MASK_IMEI.indexOf(w) < 0) k[h.indexOf(w)] = 1; }); return k; }
 function maskCell_(x) { return String(x).trim() === '' ? x : MASK_TEXT; }
 /** ช่องพนักงานที่มีชื่อคนหลุดมา (ช่องเลื่อน) ให้เว้นว่าง */
 function maskSafe_(col, x) { return /^(SALE EMPLOYEE CODE|SALE_EMPLOYEE_ID|SALE_ORDER_OTH_NO|emp_login)$/.test(col) && String(x).trim() !== '' && !/^[A-Za-z0-9._@\/-]{1,60}$/.test(String(x).trim()) ? '' : x; }
