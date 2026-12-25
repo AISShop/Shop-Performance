@@ -19,7 +19,7 @@ var AIS_MAX_MS = 270000;           // หยุดก่อนชนเพดา
 // คอลัมน์ที่ส่ง เท่านั้น : ชื่อ ที่อยู่ เบอร์ เลขบัตรของลูกค้าไม่ถูกอ่านออกมา
 var AIS_DAILY_COLS = ['LOCATION CODE', 'PROCESS DATE', 'LOCATION REGION', 'SALE TYPE', 'RECPT/INV DATE', 'RECPT/INV NO', 'DOC TYPE', 'CN DATE',
   'STATUS', 'PRODUCT TYPE', 'BRAND', 'MODEL', 'SERIAL NO', 'QTY', 'GRAND TOTAL', 'PAY TYPE', 'PAID AMT',
-  'SALE EMPLOYEE CODE', 'SALE EMPLOYEE NAME', 'SALE_EMPLOYEE_ID'];
+  'SALE EMPLOYEE CODE', 'SALE EMPLOYEE NAME', 'SALE_EMPLOYEE_ID', 'SALE_ORDER_OTH_NO'];
 var AIS_CARE_COLS = ['order_num', 'order_completed_dt', 'location_cd', 'location_region', 'emp_login', 'order_imei_number', 'order_brand', 'order_model',
   'package_duration', 'order_price_per_unit', 'order_promotion_name', 'delete_dt'];
 
