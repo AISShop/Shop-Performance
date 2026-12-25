@@ -1,12 +1,13 @@
 /**
- * AISShopImport.gs : ดึงไฟล์ Daily (ทุกภาค) และ Care Plus จาก Gmail / Google Drive ส่งเข้า Supabase
+ * AISShopImport.gs : ดึงไฟล์ Daily (ทุกภาค) และ Care Plus จากโฟลเดอร์ Google Drive ส่งเข้า Supabase
+ * Outlook > Power Automate วางไฟล์แนบใน Drive > สคริปต์นี้ > Supabase > หน้าเว็บ
  * สร้างเป็นโปรเจกต์ Apps Script ใหม่ แยกจากระบบเดิม ไม่ใช้ Google Sheet
  *
  * ตั้งค่าใน Project Settings > Script Properties (ห้ามใส่รหัสในโค้ด)
  *   SUPABASE_URL     https://xxxx.supabase.co
  *   SUPABASE_KEY     publishable key (sb_publishable_...)  ห้ามใช้ secret / service_role
  *   IMPORT_TOKEN     รหัสนำเข้าที่ได้จาก Supabase
- *   DRIVE_FOLDER_ID  (ไม่บังคับ) โฟลเดอร์ที่ Power Automate เซฟไฟล์แนบไว้
+ *   DRIVE_FOLDER_ID  รหัสโฟลเดอร์ที่ Power Automate วางไฟล์ (รวมโฟลเดอร์ย่อย)
  *
  * ใช้งาน : รัน checkSetup > รัน installHourly ครั้งเดียว > ถ้าต้องการย้อนหลัง รัน backfill
  */
@@ -28,8 +29,11 @@ function installHourly() {
   ScriptApp.newTrigger('runImport').timeBased().everyHours(1).create();
   Logger.log('ตั้งเวลาแล้ว ทำงานทุกชั่วโมง');
 }
-/** ตรวจว่าต่อ Supabase ได้ */
-function checkSetup() { aisRpc_('import_seen', { p_md5: ['test'] }); Logger.log('เชื่อมต่อ Supabase สำเร็จ'); }
+/** ตรวจว่าต่อ Supabase และโฟลเดอร์ Drive ได้ */
+function checkSetup() {
+  aisRpc_('import_seen', { p_md5: ['test'] }); Logger.log('เชื่อมต่อ Supabase สำเร็จ');
+  Logger.log('โฟลเดอร์ Drive : ' + aisFolder_().getName() + ' มีไฟล์ข้อมูล ' + aisFromDrive_(AIS_START).length + ' ไฟล์');
+}
 /** รอบปกติ */
 function runImport() { aisRun_(aisDaysAgo_(AIS_LOOKBACK_DAYS)); }
 /** ย้อนหลังตั้งแต่วันเริ่มระบบ ถ้าขึ้นว่ายังไม่หมด ให้รันซ้ำ */
@@ -40,7 +44,7 @@ function aisRun_(since) {
   if (!lock.tryLock(1000)) { Logger.log('รอบก่อนยังทำงานอยู่'); return; }
   try {
     if (since < AIS_START) since = AIS_START;
-    var t0 = Date.now(), files = aisFromGmail_(since).concat(aisFromDrive_(since)), ok = 0, fail = 0;
+    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0;
     if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return; }
     files.forEach(function (f) { f.md5 = aisMd5_(f.blob.getBytes()); });
     var seen = {};
@@ -59,24 +63,23 @@ function aisRun_(since) {
   } finally { lock.releaseLock(); }
 }
 
-function aisWanted_(name) { return /TDMDailySales_\d{8}_[A-Z]+/i.test(name) || /care.?plus/i.test(name) && /\.(csv|zip)$/i.test(name) || /daily.*\.zip$/i.test(name); }
-function aisFromGmail_(since) {
-  var out = [], q = 'has:attachment {filename:zip filename:csv} after:' + since.replace(/-/g, '/'), start = 0, th;
-  var min = new Date(since + 'T00:00:00+07:00').getTime();
-  do {
-    th = GmailApp.search(q, start, 100); start += 100;
-    GmailApp.getMessagesForThreads(th).forEach(function (ms) { ms.forEach(function (m) {
-      if (m.getDate().getTime() < min) return;
-      m.getAttachments({ includeInlineImages: false }).forEach(function (a) { if (aisWanted_(a.getName())) out.push({ name: a.getName(), blob: a.copyBlob(), time: m.getDate().getTime() }); });
-    }); });
-  } while (th.length === 100);
-  return out;
+function aisFolder_() {
+  var id = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID');
+  if (!id) throw new Error('ยังไม่ได้ใส่ DRIVE_FOLDER_ID ใน Script Properties');
+  return DriveApp.getFolderById(id.trim());
 }
+/** ไฟล์ .zip / .csv ทั้งหมดในโฟลเดอร์และโฟลเดอร์ย่อย ที่เข้ามาตั้งแต่ since */
 function aisFromDrive_(since) {
-  var id = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID'), out = [];
-  if (!id) return out;
-  var it = DriveApp.getFolderById(id).searchFiles("modifiedDate >= '" + since + "T00:00:00+07:00' and trashed = false");
-  while (it.hasNext()) { var f = it.next(); if (aisWanted_(f.getName())) out.push({ name: f.getName(), blob: f.getBlob(), time: f.getLastUpdated().getTime() }); }
+  var out = [], min = new Date(since + 'T00:00:00+07:00').getTime();
+  (function walk(folder) {
+    var it = folder.getFiles();
+    while (it.hasNext()) {
+      var f = it.next(), t = Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime());
+      if (t >= min && /\.(zip|csv)$/i.test(f.getName())) out.push({ name: f.getName(), blob: f.getBlob(), time: t });
+    }
+    var sub = folder.getFolders();
+    while (sub.hasNext()) walk(sub.next());
+  })(aisFolder_());
   return out;
 }
 
