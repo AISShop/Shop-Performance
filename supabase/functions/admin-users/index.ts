@@ -1,6 +1,6 @@
 // สร้างผู้ใช้ / ออกรหัสผ่านชั่วคราว : เรียกได้เฉพาะ Admin และเฉพาะอีเมลที่อยู่ใน app_users
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Origin": "https://aisshop.github.io", "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const temp = () => { const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; let s = ""; while (s.length < 14) { const v = crypto.getRandomValues(new Uint8Array(1))[0]; if (v < 216) s += a[v % 54]; } return s; };
 Deno.serve(async (req) => {

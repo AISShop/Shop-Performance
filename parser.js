@@ -88,7 +88,8 @@ function unpack(name, u, depth) {
   if (/\.eml$/i.test(name)) { var l = aisMail_(bin(u), 0, b64, bin), o = []; if (!l.length) throw new Error('ไม่พบไฟล์ข้อมูลในเมล'); l.forEach(function (x) { o = o.concat(unpack(x.name, x.data, 0)); }); return o; }
   if (!/\.zip$/i.test(name)) return [{ name: name.split('/').pop(), bytes: u }];
   if (depth > 2) return [];
-  var z = window.fflate.unzipSync(u, { filter: function (f) { return /\.(zip|csv|txt)$/i.test(f.name); } }), out = [];
+  // กัน zip ระเบิด : จำกัดจำนวนไฟล์และขนาดหลังแตก และไม่แตะไฟล์ชนิดอื่น
+  var cnt = 0, sum = 0, z = window.fflate.unzipSync(u, { filter: function (f) { if (!/\.(zip|csv|txt)$/i.test(f.name)) return false; cnt++; sum += f.originalSize; if (cnt > 100 || sum > 400e6) throw new Error('ไฟล์ zip มีขนาดภายในใหญ่ผิดปกติ ไม่รับเพื่อความปลอดภัย'); return true; } }), out = [];
   Object.keys(z).forEach(function (k) { out = out.concat(unpack(k, z[k], depth + 1)); });
   if (!out.length && !depth) throw new Error('ไม่พบไฟล์ข้อมูลใน zip');
   return out;
