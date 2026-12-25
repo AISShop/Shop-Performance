@@ -1,6 +1,6 @@
 /**
  * AISShopImport.gs : ดึงไฟล์ Daily (ทุกภาค) และ Care Plus จากโฟลเดอร์ Google Drive ส่งเข้า Supabase
- * Outlook > Power Automate วางไฟล์แนบใน Drive > สคริปต์นี้ > Supabase > หน้าเว็บ
+ * Outlook > Power Automate วางไฟล์แนบ หรือเมลทั้งฉบับ (.eml) ใน Drive > สคริปต์นี้ > Supabase > หน้าเว็บ
  * สร้างเป็นโปรเจกต์ Apps Script ใหม่ แยกจากระบบเดิม ไม่ใช้ Google Sheet
  *
  * ตั้งค่าใน Project Settings > Script Properties (ห้ามใส่รหัสในโค้ด)
@@ -46,22 +46,33 @@ function aisRun_(since) {
   if (!lock.tryLock(1000)) { Logger.log('รอบก่อนยังทำงานอยู่'); return; }
   try {
     if (since < AIS_START) since = AIS_START;
-    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0;
+    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0, dup = 0, more = false, P = PropertiesService.getScriptProperties();
+    var plain = files.filter(function (f) { return !f.eml; }), seen = {};
     if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return; }
-    files.forEach(function (f) { f.md5 = AIS_VER + aisMd5_(f.blob.getBytes()); });
-    var seen = {};
-    for (var s = 0; s < files.length; s += 200) aisRpc_('import_seen', { p_md5: files.slice(s, s + 200).map(function (f) { return f.md5; }) }).forEach(function (m) { seen[m] = 1; });
+    var look = function (l) { for (var s = 0; s < l.length; s += 200) aisRpc_('import_seen', { p_md5: l.slice(s, s + 200) }).forEach(function (m) { seen[m] = 1; }); };
+    plain.forEach(function (f) { f.md5 = AIS_VER + aisMd5_(f.blob.getBytes()); }); look(plain.map(function (f) { return f.md5; }));
     // เก่าไปใหม่ เพื่อให้ไฟล์แก้ไขที่ส่งมาทีหลังเป็นตัวสุดท้าย
     files.sort(function (a, b) { return a.time - b.time; });
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
-      if (seen[f.md5]) continue;
-      if (Date.now() - t0 > AIS_MAX_MS) { Logger.log('ยังไม่หมด รอบถัดไปจะทำต่อ'); break; }
+      if (!f.eml && seen[f.md5]) continue;
+      if (Date.now() - t0 > AIS_MAX_MS) { more = true; break; }
+      if (f.eml) {   // เมลทั้งฉบับ : เทียบจากตัวไฟล์แนบ เมลซ้ำจึงไม่ถูกส่งซ้ำ
+        try {
+          var parts = aisMail_(f.file.getBlob().getDataAsString('ISO-8859-1'), 0, function (b) { return Utilities.newBlob(Utilities.base64Decode(b)); }, function (b) { return b.getDataAsString('ISO-8859-1'); });
+          parts.forEach(function (p) { p.md5 = AIS_VER + aisMd5_(p.data.getBytes()); });
+          look(parts.map(function (p) { return p.md5; }).filter(function (m) { return !seen[m]; }));
+          parts.forEach(function (p) { if (seen[p.md5]) { dup++; return; } aisUnpack_(p.data, p.name, 0).forEach(function (x) { aisSend_(x, p.md5); ok++; }); seen[p.md5] = 1; });
+          if (!parts.length) Logger.log('ไม่มีไฟล์ข้อมูลในเมล ' + f.name);
+          P.setProperty('EML_' + f.id, '1');
+        } catch (e) { fail++; Logger.log('ผิดพลาด ' + f.name + ' : ' + e.message); }
+        continue;
+      }
       seen[f.md5] = 1;
       try { aisUnpack_(f.blob, f.name, 0).forEach(function (x) { aisSend_(x, f.md5); ok++; }); }
       catch (e) { fail++; Logger.log('ผิดพลาด ' + f.name + ' : ' + e.message); }
     }
-    Logger.log('เสร็จ ส่ง ' + ok + ' ไฟล์ ผิดพลาด ' + fail + ' ไฟล์');
+    Logger.log((more ? 'ยังไม่หมด รันซ้ำหรือรอรอบถัดไป' : 'ครบแล้ว') + ' · ส่ง ' + ok + ' ไฟล์ ซ้ำ ' + dup + ' ไฟล์ ผิดพลาด ' + fail + ' ไฟล์');
   } finally { lock.releaseLock(); }
 }
 
@@ -70,14 +81,15 @@ function aisFolder_() {
   if (!id) throw new Error('ยังไม่ได้ใส่ DRIVE_FOLDER_ID ใน Script Properties');
   return DriveApp.getFolderById(id.trim());
 }
-/** ไฟล์ .zip / .csv ทั้งหมดในโฟลเดอร์และโฟลเดอร์ย่อย ที่เข้ามาตั้งแต่ since */
+/** ไฟล์ .zip / .csv / .eml ทั้งหมดในโฟลเดอร์และโฟลเดอร์ย่อย ที่เข้ามาตั้งแต่ since */
 function aisFromDrive_(since) {
-  var out = [], min = new Date(since + 'T00:00:00+07:00').getTime();
+  var out = [], done = PropertiesService.getScriptProperties().getProperties(), min = new Date(since + 'T00:00:00+07:00').getTime();
   (function walk(folder) {
     var it = folder.getFiles();
     while (it.hasNext()) {
       var f = it.next(), t = Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime());
-      if (t >= min && /\.(zip|csv)$/i.test(f.getName())) out.push({ name: f.getName(), blob: f.getBlob(), time: t });
+      if (t >= min && /\.eml$/i.test(f.getName())) { if (!done['EML_' + f.getId()]) out.push({ name: f.getName(), file: f, id: f.getId(), eml: true, time: t }); }
+      else if (t >= min && /\.(zip|csv)$/i.test(f.getName())) out.push({ name: f.getName(), blob: f.getBlob(), time: t });
     }
     var sub = folder.getFolders();
     while (sub.hasNext()) walk(sub.next());
@@ -95,6 +107,25 @@ function aisUnpack_(blob, name, depth) {
     return out;
   }
   return [{ name: name.split('/').pop(), blob: blob }];
+}
+
+/** อ่านเมลทั้งฉบับ (.eml) หาไฟล์แนบ zip / csv รวมเมลที่แนบมาในเมลอีกชั้น : dec แปลง base64 เป็นไฟล์, str แปลงไฟล์เป็นข้อความ */
+function aisMail_(s, depth, dec, str) {
+  if (depth > 12) return [];
+  var i = s.search(/\r?\n\r?\n/), head = (i < 0 ? s : s.slice(0, i)).replace(/\r?\n[ \t]+/g, ' '), body = i < 0 ? '' : s.slice(i).replace(/^\r?\n\r?\n/, ''), out = [];
+  var type = ((/^content-type:\s*([^;\r\n\s]+)/im.exec(head) || [])[1] || '').toLowerCase(), b64 = /^content-transfer-encoding:\s*base64/im.test(head);
+  if (type.indexOf('multipart/') === 0) {
+    var b = /^content-type:[^\r\n]*boundary=(?:"([^"]+)"|([^;\s]+))/im.exec(head); if (!b) return [];
+    ('\n' + body).split(new RegExp('\\r?\\n--' + (b[1] || b[2]).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?:--)?[ \\t]*(?=\\r?\\n|$)')).slice(1).forEach(function (p) { out = out.concat(aisMail_(p.replace(/^\r?\n/, ''), depth + 1, dec, str)); });
+    return out;
+  }
+  if (type === 'message/rfc822') return aisMail_(b64 ? str(dec(body.replace(/\s+/g, ''))) : body, depth + 1, dec, str);
+  var n = /(?:file)?name\*?(?:0\*?)?=(?:"([^"]+)"|([^;\r\n]+))/i.exec(head), name = n ? (n[1] || n[2]).trim().replace(/^[\w-]*'[\w-]*'/, '') : '';
+  if (!b64) return [];
+  if (/\.eml$/i.test(name)) return aisMail_(str(dec(body.replace(/\s+/g, ''))), depth + 1, dec, str);
+  if (/\.csv$/i.test(name)) return [{ name: name, data: dec(body.replace(/\s+/g, '')) }];
+  if (/\.zip$/i.test(name) || /^\s*UEsDB/.test(body)) return [{ name: /\.zip$/i.test(name) ? name : 'mail.zip', data: dec(body.replace(/\s+/g, '')) }];
+  return [];
 }
 
 function aisSend_(x, md5) {

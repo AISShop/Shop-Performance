@@ -62,8 +62,30 @@ function aisCsv_(t) {
   if (c || r.length) { r.push(c); out.push(r); }
   return out;
 }
+/** อ่านเมลทั้งฉบับ (.eml) หาไฟล์แนบ zip / csv รวมเมลที่แนบมาในเมลอีกชั้น : dec แปลง base64 เป็นไฟล์, str แปลงไฟล์เป็นข้อความ */
+function aisMail_(s, depth, dec, str) {
+  if (depth > 12) return [];
+  var i = s.search(/\r?\n\r?\n/), head = (i < 0 ? s : s.slice(0, i)).replace(/\r?\n[ \t]+/g, ' '), body = i < 0 ? '' : s.slice(i).replace(/^\r?\n\r?\n/, ''), out = [];
+  var type = ((/^content-type:\s*([^;\r\n\s]+)/im.exec(head) || [])[1] || '').toLowerCase(), b64 = /^content-transfer-encoding:\s*base64/im.test(head);
+  if (type.indexOf('multipart/') === 0) {
+    var b = /^content-type:[^\r\n]*boundary=(?:"([^"]+)"|([^;\s]+))/im.exec(head); if (!b) return [];
+    ('\n' + body).split(new RegExp('\\r?\\n--' + (b[1] || b[2]).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?:--)?[ \\t]*(?=\\r?\\n|$)')).slice(1).forEach(function (p) { out = out.concat(aisMail_(p.replace(/^\r?\n/, ''), depth + 1, dec, str)); });
+    return out;
+  }
+  if (type === 'message/rfc822') return aisMail_(b64 ? str(dec(body.replace(/\s+/g, ''))) : body, depth + 1, dec, str);
+  var n = /(?:file)?name\*?(?:0\*?)?=(?:"([^"]+)"|([^;\r\n]+))/i.exec(head), name = n ? (n[1] || n[2]).trim().replace(/^[\w-]*'[\w-]*'/, '') : '';
+  if (!b64) return [];
+  if (/\.eml$/i.test(name)) return aisMail_(str(dec(body.replace(/\s+/g, ''))), depth + 1, dec, str);
+  if (/\.csv$/i.test(name)) return [{ name: name, data: dec(body.replace(/\s+/g, '')) }];
+  if (/\.zip$/i.test(name) || /^\s*UEsDB/.test(body)) return [{ name: /\.zip$/i.test(name) ? name : 'mail.zip', data: dec(body.replace(/\s+/g, '')) }];
+  return [];
+}
+function b64(b) { var t = atob(b), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function bin(u) { return new TextDecoder('latin1').decode(u); }
 function decode(u) { return new TextDecoder(u[0] === 0xEF && u[1] === 0xBB ? 'utf-8' : 'windows-874').decode(u); }
 function unpack(name, u, depth) {
+  if (/\.msg$/i.test(name)) throw new Error('ไฟล์ .msg อ่านไม่ได้ บันทึกเมลเป็น .eml แทน');
+  if (/\.eml$/i.test(name)) { var l = aisMail_(bin(u), 0, b64, bin), o = []; if (!l.length) throw new Error('ไม่พบไฟล์ข้อมูลในเมล'); l.forEach(function (x) { o = o.concat(unpack(x.name, x.data, 0)); }); return o; }
   if (!/\.zip$/i.test(name)) return [{ name: name.split('/').pop(), bytes: u }];
   if (depth > 2) return [];
   var z = window.fflate.unzipSync(u, { filter: function (f) { return /\.(zip|csv|txt)$/i.test(f.name); } }), out = [];
