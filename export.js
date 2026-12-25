@@ -8,9 +8,10 @@ const val = (v) => v == null || v === '' ? null : v;
 /* sheets: [{ name, title, lines, tables: [{ title, cols: [{ h, w, f }], rows, total }] , plain }]
    cell: ค่า หรือ { v, s: 'ok'|'warn'|'bad' } */
 async function build(file, sheets) {
-  const wb = new window.ExcelJS.Workbook(); wb.creator = 'AIS Shop Performance'; wb.created = new Date();
+  const wb = new window.ExcelJS.Workbook(); wb.creator = 'Shop Performance'; wb.created = new Date();
   for (const s of sheets) {
     const n = Math.max(...s.tables.map((t) => t.cols.length)), ws = wb.addWorksheet(s.name.slice(0, 31), { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: n > 5 ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
+    ws.properties.outlineProperties = { summaryBelow: false, summaryRight: false };
     let r = 0;
     if (!s.plain) {
       ws.mergeCells(1, 1, 1, Math.max(n, 4)); const t = ws.getCell(1, 1); t.value = s.title; t.font = F({ size: 18, bold: true, color: { argb: 'FFFFFFFF' } }); t.alignment = { vertical: 'middle', indent: 1 }; for (let c = 1; c <= Math.max(n, 4); c++) ws.getCell(1, c).fill = fill(C.ink); ws.getRow(1).height = 34;
@@ -21,8 +22,8 @@ async function build(file, sheets) {
       if (t.title) { r++; const c = ws.getCell(r, 1); c.value = t.title; c.font = F({ size: 13, bold: true, color: { argb: C.ink } }); ws.getRow(r).height = 22; }
       r++; const head = r; ws.getRow(r).height = 30;
       t.cols.forEach((c, i) => { const x = ws.getCell(r, i + 1); x.value = c.h; x.font = F({ bold: true, color: { argb: 'FFFFFFFF' } }); x.fill = fill(C.ink); x.border = box; x.alignment = { vertical: 'middle', horizontal: c.f && c.f !== 'txt' ? 'center' : 'left', wrapText: true }; const col = ws.getColumn(i + 1); col.width = Math.max(col.width || 0, c.w || 12); });
-      const put = (row, tot, z) => { r++; row.forEach((v, i) => { const c = t.cols[i], x = ws.getCell(r, i + 1), o = v && typeof v === 'object' ? v : { v }; x.value = val(o.v); x.font = F({ bold: !!tot }); x.border = box; if (c.f) x.numFmt = FMT[c.f]; x.alignment = { vertical: 'middle', horizontal: c.f && c.f !== 'txt' ? 'right' : 'left', indent: 1 };
-        if (tot) x.fill = fill(C.soft); else if (z) x.fill = fill(C.zebra); if (o.s && C[o.s]) { x.fill = fill(C[o.s][0]); x.font = F({ bold: true, color: { argb: C[o.s][1] } }); } }); };
+      const put = (R, tot, z) => { r++; const lv = R.lv || 0, row = R.c || R; if (lv > 1) ws.getRow(r).outlineLevel = lv - 1; row.forEach((v, i) => { const c = t.cols[i], x = ws.getCell(r, i + 1), o = v && typeof v === 'object' ? v : { v }; x.value = val(o.v); x.font = F({ bold: !!tot || lv === 1 || lv === 2 }); x.border = box; if (c.f) x.numFmt = FMT[c.f]; x.alignment = { vertical: 'middle', horizontal: c.f && c.f !== 'txt' ? 'right' : 'left', indent: 1 };
+        if (lv === 1) x.fill = fill('FFCDEB9A'); else if (tot) x.fill = fill(C.soft); else if (lv ? lv === 2 : z) x.fill = fill(C.zebra); if (o.s && C[o.s]) { x.fill = fill(C[o.s][0]); x.font = F({ bold: true, color: { argb: C[o.s][1] } }); } }); };
       if (t.total) put(t.total, true); t.rows.forEach((x, i) => put(x, false, i % 2));
       if (s.tables.length === 1) { ws.views = [{ state: 'frozen', ySplit: head, showGridLines: false }]; ws.autoFilter = { from: { row: head, column: 1 }, to: { row: Math.max(head, r), column: t.cols.length } }; ws.pageSetup.printTitlesRow = `${head}:${head}`; }
       if (k < s.tables.length - 1) r++;

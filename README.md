@@ -1,4 +1,4 @@
-# AIS Shop Performance
+# Shop Performance
 
 Trade-in (iPhone 17 / 18 / Duo), Care Plus, Tablet, Finance, Smart Watch
 
