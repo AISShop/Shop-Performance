@@ -39,7 +39,7 @@ function draw(o) {
     if (c.d.tick != null) { const t = c.d.tick * Math.PI * 2 - Math.PI / 2; ln(cx + Math.cos(t) * 44, cy + Math.sin(t) * 44, cx + Math.cos(t) * 60, cy + Math.sin(t) * 60, C.ink, 3.5, 'round'); }
     T(c.d.v, cx, cy + (c.d.sub ? 5 : 8), c.d.v.length > 6 ? 17 : c.d.v.length > 5 ? 20 : 23, C.ink, 700, 'center'); if (c.d.sub) T(c.d.sub, cx, cy + 21, 11, C.mute, 400, 'center');
     const sx = a + IN + 142, sr = a + IN + bw, y0 = cy - c.st.length * 25 / 2;
-    c.st.forEach(([t, v, q], i) => { const y = y0 + i * 25; T(t, sx, y + 17, 13, C.mute); T(v, sr, y + 17, 14, q ? C[q] : C.ink, 700, 'right', sr - sx - 60); if (i < c.st.length - 1) ln(sx, y + 25, sr, y + 25, C.line, 1); });
+    c.st.forEach(([t, v, q], i) => { const y = y0 + i * 25; T(t, sx, y + 17, 13, C.mute); T(v, sr, y + 17, q === 'lo' ? 13 : 14, q === 'lo' ? C.mute : q ? C[q] : C.ink, q === 'lo' ? 400 : 700, 'right', sr - sx - 60); if (i < c.st.length - 1) ln(sx, y + 25, sr, y + 25, C.line, 1); });
     if (wide) { const X = a + W + 14, cw = w - W - 14 - IN, H = h - IN * 2 - 74 - 46 - (hasB ? 32 : 0), y = b + IN + 70; T('รายวัน ' + c.day.t, X, y - 12, 13, C.mute, 600); chart(c, X, y, cw, dk, H); }
     else { if (c.mix) { ln(a + IN, my + mid + 6, a + w - IN, my + mid + 6, C.line, 1); mixDonut(c.mix, cx, my + mid + 41, 23, 9, 13); mixRows(c.mix, sx, my + mid + 34, sr - sx, 13, 22); } const z = my + mid + MX; T('รายวัน ' + c.day.t, a + IN, z + 16, 12, C.mute, 600); chart(c, a + IN, z + 24, w - IN * 2, dk); }
   }
