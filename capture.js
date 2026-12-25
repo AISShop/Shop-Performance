@@ -1,0 +1,58 @@
+// วาดหน้าสรุปทั้งหน้าเป็นรูปเดียว (PNG) ให้พอดีจอ บันทึก คัดลอก หรือแชร์ได้
+(function () {
+'use strict';
+const K = { bg: '#e9f3dc', ink: '#1b3312', mute: '#4c6040', line: '#e3ebd9', ok: '#3f7d00', warn: '#a35200', bad: '#c02a2a', last: '#b23a08' };
+const D = { mute: '#cfe0c0', line: '#345024', ok: '#b6f03c', bad: '#ff9c8c', warn: '#ffc044', last: '#ffb38a' };
+const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6' };
+const W = 460, GAP = 14, PAD = 26, HEAD = 74, IN = 18, FF = "Prompt,'Noto Sans Thai',sans-serif";
+function layout(n, tot, h) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
+  let b = null; const q = n + (tot ? 1 : 0);
+  for (let c = 1; c <= q; c++) { const r = Math.ceil(q / c), w = PAD * 2 + c * W + (c - 1) * GAP, H = HEAD + PAD * 2 + r * h + (r - 1) * GAP + 22, s = Math.abs(Math.log(w / H / 1.7)) + (!tot && c * r > q ? .15 : 0); if (!b || s < b.s) b = { c, r, w, H, s }; }
+  b.span = tot ? b.c * b.r - n : 0; return b;
+}
+function draw(o) {
+  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12, L = layout(o.cards.length, o.total, h);
+  const cv = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (L.w * L.H))), x = cv.getContext('2d'); cv.width = Math.floor(L.w * k); cv.height = Math.floor(L.H * k); x.scale(k, k); x.textBaseline = 'alphabetic';
+  const T = (s, a, b, z, c, w, al, mw) => { x.font = `${w || 400} ${z}px ${FF}`; x.fillStyle = c; x.textAlign = al || 'left'; s = String(s); if (mw && x.measureText(s).width > mw) { while (s.length > 1 && x.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; } x.fillText(s, a, b); return x.measureText(s).width; };
+  const R = (a, b, w, H, r, c) => { x.fillStyle = c; x.beginPath(); r = Math.min(r, w / 2, H / 2); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + H, r); x.arcTo(a + w, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fill(); };
+  const ln = (a, b, c, d, s, w, cap) => { x.strokeStyle = s; x.lineWidth = w; x.lineCap = cap || 'butt'; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+  function chart(c, a, b, w, dk, H = 58) {
+    const y = c.day, C = dk ? { ...K, ...D } : K, n = y.v.length, s = w / n, Y = b + H, col = (i) => a + s * i + s / 2; ln(a, Y, a + w, Y, dk ? '#4d6b3a' : '#c9d8b8', 1);
+    y.v.forEach((v, i) => { if (v == null) return; const z = v < 0 ? 3 : v / y.mx * H; if (z > 0) R(col(i) - s * .36, Y - z, s * .72, z, Math.min(3, z / 2), v < 0 ? C.bad : i === y.last ? (dk ? '#8fd400' : '#5fae00') : dk ? '#6f9a3e' : '#b7d59b'); });
+    if (y.hasB) { x.strokeStyle = dk ? '#ff9a5c' : '#d9480f'; x.lineWidth = 1.6; x.lineJoin = 'round'; x.beginPath(); let f = 1; y.w.forEach((v, i) => { if (v == null) return; const q = Y - 2 - Math.max(0, v) / y.mx * (H - 4); f ? x.moveTo(col(i), q) : x.lineTo(col(i), q); f = 0; }); x.stroke(); }
+    const up = (s2, X, top, c2) => { if (s2 === '') return; x.save(); x.translate(X + 3.6, top); x.rotate(-Math.PI / 2); T(s2, 0, 0, 10, c2, 600, 'right'); x.restore(); };
+    y.v.forEach((v, i) => { up(y.g(v), col(i), Y + 4, !v ? (dk ? '#8ea67d' : '#93a386') : v < 0 ? C.bad : C.ok); if (y.hasB) up(y.g(y.w[i]), col(i), Y + 36, C.last); T(i + 1, col(i), Y + 34 + (y.hasB ? 32 : 0) + 8, 9, v == null ? (dk ? '#8ea67d' : '#93a386') : dk ? '#fff' : K.ink, 400, 'center'); });
+  }
+  function tile(c, a, b, w, dk) {
+    const C = dk ? { ...K, ...D, ink: '#fff' } : K; R(a, b, w, h, 18, dk ? K.ink : '#fff'); let pw = 0;
+    if (c.pill) { x.font = `600 13px ${FF}`; pw = x.measureText(c.pill[0]).width + 20; R(a + w - IN - pw, b + IN, pw, 24, 12, PB[c.pill[1]]); T(c.pill[0], a + w - IN - pw / 2, b + IN + 17, 13, K[c.pill[1]], 600, 'center'); }
+    T(c.name, a + IN, b + IN + 18, 18, C.ink, 700, 'left', w - IN * 2 - pw - 10); if (c.sub) T(c.sub, a + IN, b + IN + 37, 12, C.mute, 400, 'left', w - IN * 2 - pw - 10);
+    const wide = w > W * 1.5, bw = wide ? W - IN * 2 : w - IN * 2, my = b + IN + 46, cx = a + IN + 62, cy = wide ? b + h / 2 + 10 : my + mid / 2, r = 52;
+    x.lineWidth = 13; x.lineCap = 'butt'; x.strokeStyle = dk ? '#345024' : '#e9efe2'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+    if (c.d.f > 0) { const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, G[c.d.col][0]); g.addColorStop(1, G[c.d.col][1]); x.strokeStyle = g; x.lineCap = c.d.f > 99.5 ? 'butt' : 'round'; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.min(100, c.d.f) / 100 * Math.PI * 2); x.stroke(); }
+    if (c.d.tick != null) { const t = c.d.tick * Math.PI * 2 - Math.PI / 2; ln(cx + Math.cos(t) * 44, cy + Math.sin(t) * 44, cx + Math.cos(t) * 60, cy + Math.sin(t) * 60, C.ink, 3.5, 'round'); }
+    T(c.d.v, cx, cy + (c.d.sub ? 5 : 8), c.d.v.length > 6 ? 17 : c.d.v.length > 5 ? 20 : 23, C.ink, 700, 'center'); if (c.d.sub) T(c.d.sub, cx, cy + 21, 11, C.mute, 400, 'center');
+    const sx = a + IN + 142, sr = a + IN + bw, y0 = cy - c.st.length * 25 / 2;
+    c.st.forEach(([t, v, q], i) => { const y = y0 + i * 25; T(t, sx, y + 17, 13, C.mute); T(v, sr, y + 17, 14, q ? C[q] : C.ink, 700, 'right', sr - sx - 60); if (i < c.st.length - 1) ln(sx, y + 25, sr, y + 25, C.line, 1); });
+    if (wide) { const X = a + W + 14, cw = w - W - 14 - IN, H = h - IN * 2 - 74 - 46 - (hasB ? 32 : 0), y = b + IN + 70; T('รายวัน ' + c.day.t, X, y - 12, 13, C.mute, 600); chart(c, X, y, cw, dk, H); }
+    else { T('รายวัน ' + c.day.t, a + IN, my + mid + 16, 12, C.mute, 600); chart(c, a + IN, my + mid + 24, w - IN * 2, dk); }
+  }
+  R(0, 0, L.w, L.H, 0, K.bg); T(o.title, PAD, PAD + 26, 27, K.ink, 700); T(o.sub, PAD, PAD + 50, 14, K.mute); T('Shop Performance', L.w - PAD, PAD + 26, 17, K.ink, 700, 'right');
+  const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];
+  if (o.total) tile(o.total, ...at(0), L.span * W + (L.span - 1) * GAP, true); o.cards.forEach((c, i) => tile(c, ...at(i + L.span), W));
+  T(o.note, PAD, L.H - PAD + 6, 12, K.mute); return cv;
+}
+async function open(o) {
+  try { await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px Prompt`, 'กA1'))); } catch (e) { /* ใช้ฟอนต์สำรอง */ }
+  const cv = draw(o), back = document.activeElement, box = document.createElement('div'); box.className = 'shot'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'รูปสรุป');
+  const blob = await new Promise((a, b) => cv.toBlob((x) => x ? a(x) : b(new Error('สร้างรูปไม่สำเร็จ')), 'image/png')), file = new File([blob], o.file, { type: 'image/png' });
+  const share = navigator.canShare && navigator.canShare({ files: [file] }), copy = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
+  box.innerHTML = `<div class="row"><button class="b go" data-x="save">บันทึกรูป</button>${copy ? '<button class="b" data-x="copy">คัดลอกรูป</button>' : ''}${share ? '<button class="b" data-x="share">แชร์</button>' : ''}<button class="b" data-x="close" style="margin-left:auto">ปิด</button></div>`; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.title); box.append(cv); document.body.append(box); document.body.style.overflow = 'hidden';
+  const close = () => { box.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); if (back) back.focus(); }, key = (e) => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', key);
+  box.onclick = async (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const t = b.dataset.x; if (t === 'close') return close();
+    try { if (t === 'save') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = o.file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } else if (t === 'copy') { await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]); b.textContent = 'คัดลอกแล้ว'; } else await navigator.share({ files: [file] }); }
+    catch (x) { if (x.name !== 'AbortError') b.textContent = 'ทำไม่สำเร็จ ใช้บันทึกรูปแทน'; } };
+  box.querySelector('[data-x=save]').focus();
+}
+window.ShopCapture = { open };
+})();

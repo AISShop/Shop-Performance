@@ -54,3 +54,4 @@ td input.n{width:130px}.pill{display:inline-block;border-radius:99px;padding:2px
 #m{width:100%;margin:0}form .row{align-items:flex-end}form fieldset .row,form .row label.c{align-items:center}
 @media(max-width:600px){.days{font-size:8px;letter-spacing:-.5px}.card{padding:14px}}
 @media(min-width:601px) and (max-width:900px){.tb{grid-template-columns:minmax(0,1fr)}}
+.shot{position:fixed;inset:0;z-index:8;background:#13240d;padding:10px;display:flex;flex-direction:column;gap:10px}.shot canvas{flex:1;min-height:0;min-width:0;width:100%;object-fit:contain}
