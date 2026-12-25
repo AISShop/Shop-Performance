@@ -139,7 +139,10 @@ begin
    where l.file_region=p_region and l.file_date=p_date and l.qty<>0 and (
      l.status in('New Receipt','Goods Replace','Used Reserve')
      -- ยกเลิกข้ามวัน : หักเฉพาะใบเสร็จขาย ไม่หักใบจอง และไม่หักออนไลน์ที่ยังไม่เคยรับสินค้า
-     or (l.status='Credit Note' and l.doc_type like 'Receipt%' and l.qty<0 and not (
+     or (l.status='Credit Note' and l.doc_type like 'Receipt%' and l.qty<0
+         -- ออกและยกเลิกวันเดียวกันโดยไม่มีใบ New Receipt ในไฟล์ = ไม่เคยถูกนับ จึงไม่ต้องหัก
+         and (l.receipt_date<l.file_date or exists(select 1 from public.sales_lines o where o.receipt_no=l.receipt_no and o.model=l.model and o.status in('New Receipt','Goods Replace') and o.qty>0))
+         and not (
          exists(select 1 from public.sales_lines w where w.receipt_no=l.receipt_no and w.status='Waiting Delivery Order')
          and not exists(select 1 from public.sales_lines u where u.receipt_no=l.receipt_no and u.status='Used Reserve' and u.file_date<=l.file_date))))
   ) x where sale_date>=v_from;
