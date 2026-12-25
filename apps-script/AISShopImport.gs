@@ -46,7 +46,7 @@ function aisRun_(since) {
   if (!lock.tryLock(1000)) { Logger.log('รอบก่อนยังทำงานอยู่'); return; }
   try {
     if (since < AIS_START) since = AIS_START;
-    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0, dup = 0, more = false, P = PropertiesService.getScriptProperties();
+    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0, dup = 0, skip = 0, more = false, P = PropertiesService.getScriptProperties();
     var plain = files.filter(function (f) { return !f.eml; }), seen = {};
     if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return; }
     var look = function (l) { for (var s = 0; s < l.length; s += 200) aisRpc_('import_seen', { p_md5: l.slice(s, s + 200) }).forEach(function (m) { seen[m] = 1; }); };
@@ -60,10 +60,11 @@ function aisRun_(since) {
       if (f.eml) {   // เมลทั้งฉบับ : เทียบจากตัวไฟล์แนบ เมลซ้ำจึงไม่ถูกส่งซ้ำ
         try {
           var parts = aisMail_(f.file.getBlob().getDataAsString('ISO-8859-1'), 0, function (b) { return Utilities.newBlob(Utilities.base64Decode(b)); }, function (b) { return b.getDataAsString('ISO-8859-1'); });
+          parts = parts.filter(function (p) { return aisKnown_(p.name) || (/\.zip$/i.test(p.name) && aisZipKnown_(p.data)); });
           parts.forEach(function (p) { p.md5 = AIS_VER + aisMd5_(p.data.getBytes()); });
           look(parts.map(function (p) { return p.md5; }).filter(function (m) { return !seen[m]; }));
           parts.forEach(function (p) { if (seen[p.md5]) { dup++; return; } aisUnpack_(p.data, p.name, 0).forEach(function (x) { aisSend_(x, p.md5); ok++; }); seen[p.md5] = 1; });
-          if (!parts.length) Logger.log('ไม่มีไฟล์ข้อมูลในเมล ' + f.name);
+          if (!parts.length) skip++;
           P.setProperty('EML_' + f.id, '1');
         } catch (e) { fail++; Logger.log('ผิดพลาด ' + f.name + ' : ' + e.message); }
         continue;
@@ -72,7 +73,7 @@ function aisRun_(since) {
       try { aisUnpack_(f.blob, f.name, 0).forEach(function (x) { aisSend_(x, f.md5); ok++; }); }
       catch (e) { fail++; Logger.log('ผิดพลาด ' + f.name + ' : ' + e.message); }
     }
-    Logger.log((more ? 'ยังไม่หมด รันซ้ำหรือรอรอบถัดไป' : 'ครบแล้ว') + ' · ส่ง ' + ok + ' ไฟล์ ซ้ำ ' + dup + ' ไฟล์ ผิดพลาด ' + fail + ' ไฟล์');
+    Logger.log((more ? 'ยังไม่หมด รันซ้ำหรือรอรอบถัดไป' : 'ครบแล้ว') + ' · ส่ง ' + ok + ' ไฟล์ ซ้ำ ' + dup + ' ไฟล์ ข้ามเมลรายงานอื่น ' + skip + ' ฉบับ ผิดพลาด ' + fail + ' ไฟล์');
   } finally { lock.releaseLock(); }
 }
 
@@ -126,6 +127,12 @@ function aisMail_(s, depth, dec, str) {
   if (/\.csv$/i.test(name)) return [{ name: name, data: dec(body.replace(/\s+/g, '')) }];
   if (/\.zip$/i.test(name) || /^\s*UEsDB/.test(body)) return [{ name: /\.zip$/i.test(name) ? name : 'mail.zip', data: dec(body.replace(/\s+/g, '')) }];
   return [];
+}
+
+/** ไฟล์ที่ระบบนี้ใช้ : รายงานอื่นที่ติดมากับเมลจะถูกข้าม */
+function aisKnown_(name) { return /TDMDailySales_\d{8}_[A-Z]+|Care_?Plus.*\.(csv|zip)$/i.test(name); }
+function aisZipKnown_(blob) {
+  try { return Utilities.unzip(blob.setContentType('application/zip')).some(function (b) { return aisKnown_(b.getName()) || /\.zip$/i.test(b.getName()); }); } catch (e) { return false; }
 }
 
 function aisSend_(x, md5) {
