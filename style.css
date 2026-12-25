@@ -96,3 +96,4 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 .total .pill.mute{color:var(--mute)}
 #sp[hidden]{display:none}.alert.w{box-shadow:inset 5px 0 0 #e58a00}#stb .bar{display:block;flex:none;height:12px}
 @media(min-width:801px) and (max-width:1420px){nav{gap:1px;padding-left:16px}nav button{padding:0 9px}nav b{margin-right:4px}.bdg{margin-left:5px}}
+.sec-in:not(:placeholder-shown){-webkit-text-security:disc}
