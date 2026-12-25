@@ -25,11 +25,11 @@ var AIS_DAILY_COLS = ['LOCATION CODE', 'PROCESS DATE', 'LOCATION REGION', 'SALE 
 var AIS_CARE_COLS = ['order_num', 'order_completed_dt', 'location_cd', 'location_region', 'emp_login', 'order_imei_number', 'order_brand', 'order_model',
   'package_duration', 'order_price_per_unit', 'order_promotion_name', 'delete_dt'];
 
-/** ตั้งให้ทำงานทุกชั่วโมง (รันครั้งเดียว) */
+/** ตั้งให้ทำงานทุก 15 นาที (รันครั้งเดียว) */
 function installHourly() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'runImport') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('runImport').timeBased().everyHours(1).create();
-  Logger.log('ตั้งเวลาแล้ว ทำงานทุกชั่วโมง');
+  ScriptApp.newTrigger('runImport').timeBased().everyMinutes(15).create();
+  Logger.log('ตั้งเวลาแล้ว ทำงานทุก 15 นาที');
 }
 /** ตรวจว่าต่อ Supabase และโฟลเดอร์ Drive ได้ */
 function checkSetup() {
