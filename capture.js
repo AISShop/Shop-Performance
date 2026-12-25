@@ -5,13 +5,15 @@ const K = { bg: '#e9f3dc', ink: '#1b3312', mute: '#4c6040', line: '#e3ebd9', ok:
 const D = { mute: '#cfe0c0', line: '#345024', ok: '#b6f03c', bad: '#ff9c8c', warn: '#ffc044', last: '#ffb38a' };
 const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6' };
 const W = 460, GAP = 14, PAD = 26, HEAD = 74, IN = 18, FF = "Prompt,'Noto Sans Thai',sans-serif";
-function layout(n, tot, h) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
+function layout(n, tot, h, bh) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
+  if (!n && !tot) return { c: 0, r: 0, w: 1240, H: HEAD + PAD * 2 + bh + 22, span: 0 };
   let b = null; const q = n + (tot ? 1 : 0);
-  for (let c = 1; c <= q; c++) { const r = Math.ceil(q / c), w = PAD * 2 + c * W + (c - 1) * GAP, H = HEAD + PAD * 2 + r * h + (r - 1) * GAP + 22, s = Math.abs(Math.log(w / H / 1.7)) + (!tot && c * r > q ? .15 : 0); if (!b || s < b.s) b = { c, r, w, H, s }; }
+  for (let c = 1; c <= q; c++) { const r = Math.ceil(q / c), w = PAD * 2 + c * W + (c - 1) * GAP, H = HEAD + PAD * 2 + r * h + (r - 1) * GAP + 22 + (bh ? bh + GAP : 0), s = Math.abs(Math.log(w / H / 1.7)) + (!tot && c * r > q ? .15 : 0); if (!b || s < b.s) b = { c, r, w, H, s }; }
   b.span = tot ? b.c * b.r - n : 0; return b;
 }
 function draw(o) {
-  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12, L = layout(o.cards.length, o.total, h);
+  const RK = o.ranks || [], RH = 52, bh = RK.length ? 60 + Math.max(...RK.map((x) => x.rows.length)) * RH + 8 : 0;
+  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(0, ...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12, L = layout(o.cards.length, o.total, h, bh);
   const cv = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (L.w * L.H))), x = cv.getContext('2d'); cv.width = Math.floor(L.w * k); cv.height = Math.floor(L.H * k); x.scale(k, k); x.textBaseline = 'alphabetic';
   const T = (s, a, b, z, c, w, al, mw) => { x.font = `${w || 400} ${z}px ${FF}`; x.fillStyle = c; x.textAlign = al || 'left'; s = String(s); if (mw && x.measureText(s).width > mw) { while (s.length > 1 && x.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; } x.fillText(s, a, b); return x.measureText(s).width; };
   const R = (a, b, w, H, r, c) => { x.fillStyle = c; x.beginPath(); r = Math.min(r, w / 2, H / 2); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + H, r); x.arcTo(a + w, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fill(); };
@@ -40,6 +42,15 @@ function draw(o) {
   R(0, 0, L.w, L.H, 0, K.bg); T(o.title, PAD, PAD + 26, 27, K.ink, 700); T(o.sub, PAD, PAD + 50, 14, K.mute); T('Shop Performance', L.w - PAD, PAD + 26, 17, K.ink, 700, 'right');
   const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];
   if (o.total) tile(o.total, ...at(0), L.span * W + (L.span - 1) * GAP, true); o.cards.forEach((c, i) => tile(c, ...at(i + L.span), W));
+  if (bh) {   // Top 5 / Bottom 5
+    const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), pw = (L.w - PAD * 2 - GAP) / 2, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
+    RK.forEach((q, i) => { const X = PAD + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
+      q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
+        R(X + IN, y + 6, 34, 32, 10, v.bad ? '#ffdada' : v.no <= 3 ? '#8fd400' : '#edf2e6'); T(v.no, X + IN + 17, y + 27, 14, v.bad ? '#a51f1f' : K.ink, 700, 'center');
+        x.font = `400 13px ${FF}`; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, K.mute, 400, 'right', bw * .45);
+        R(bx, y + 28, bw, 9, 5, '#d9e4cc'); if (v.f > 0) R(bx, y + 28, Math.max(5, bw * v.f / 100), 9, 5, BC[v.col]); if (v.tick != null) R(bx + bw * v.tick - 1.5, y + 25, 3, 15, 1.5, K.ink);
+        T(v.val, e, y + 19, 18, v.bad ? K.bad : K.ink, 700, 'right'); T(v.vs, e, y + 37, 12, K.mute, 400, 'right', vw); }); });
+  }
   T(o.note, PAD, L.H - PAD + 6, 12, K.mute); return cv;
 }
 async function open(o) {
