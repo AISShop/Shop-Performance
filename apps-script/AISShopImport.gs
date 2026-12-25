@@ -9,7 +9,7 @@
  *   IMPORT_TOKEN     รหัสนำเข้าที่ได้จาก Supabase
  *   DRIVE_FOLDER_ID  รหัสโฟลเดอร์ที่ Power Automate วางไฟล์ (รวมโฟลเดอร์ย่อย)
  *
- * ใช้งาน : รัน checkSetup > รัน installHourly ครั้งเดียว > ถ้าต้องการย้อนหลัง รัน backfill
+ * ใช้งาน : รัน checkSetup > รัน installHourly ครั้งเดียว (เช็คไฟล์ใหม่ทุก 1 นาที) > ถ้าต้องการย้อนหลัง รัน backfill
  */
 var AIS_START = '2026-12-01';      // วันเริ่มระบบ
 var AIS_LOOKBACK_DAYS = 4;         // รอบปกติดูย้อนกี่วัน
@@ -25,11 +25,27 @@ var AIS_DAILY_COLS = ['LOCATION CODE', 'PROCESS DATE', 'LOCATION REGION', 'SALE 
 var AIS_CARE_COLS = ['order_num', 'order_completed_dt', 'location_cd', 'location_region', 'emp_login', 'order_imei_number', 'order_brand', 'order_model',
   'package_duration', 'order_price_per_unit', 'order_promotion_name', 'delete_dt'];
 
-/** ตั้งให้ทำงานทุก 15 นาที (รันครั้งเดียว) */
+/** ตั้งเวลา (รันครั้งเดียว) : ทุก 1 นาทีเช็คไฟล์ใหม่แล้วดึงทันที + ทุก 1 ชั่วโมงกวาดซ้ำกันตกหล่น */
 function installHourly() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'runImport') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('runImport').timeBased().everyMinutes(15).create();
-  Logger.log('ตั้งเวลาแล้ว ทำงานทุก 15 นาที');
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (/^(runImport|checkNew)$/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('checkNew').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('runImport').timeBased().everyHours(1).create();
+  Logger.log('ตั้งเวลาแล้ว เช็คไฟล์ใหม่ทุก 1 นาที');
+}
+/** เช็คแบบเบา : ถามไดรฟ์เฉพาะไฟล์ที่ใหม่กว่าครั้งก่อน ไม่มีก็จบทันที */
+function checkNew() {
+  var P = PropertiesService.getScriptProperties(), id = (P.getProperty('DRIVE_FOLDER_ID') || '').trim(), start = new Date(aisDaysAgo_(AIS_LOOKBACK_DAYS) + 'T00:00:00+07:00').getTime();
+  if (!id) throw new Error('ยังไม่ได้ใส่ DRIVE_FOLDER_ID ใน Script Properties');
+  var last = Math.max(Number(P.getProperty('LAST_NEW') || 0), start), top = last, list = [];
+  var it = DriveApp.searchFiles("'" + id + "' in parents and trashed = false and modifiedDate > '" + new Date(last - 1000).toISOString().slice(0, 19) + "'");
+  while (it.hasNext()) {
+    var f = it.next(), t = f.getLastUpdated().getTime(), n = f.getName(); if (t <= last) continue;
+    top = Math.max(top, t);
+    if (/\.eml$/i.test(n)) { if (!P.getProperty('EML_' + f.getId())) list.push({ name: n, file: f, id: f.getId(), eml: true, time: t }); }
+    else if (/\.(zip|csv)$/i.test(n)) list.push({ name: n, blob: f.getBlob(), time: t });
+  }
+  // ยังไม่หมดหรือรอบอื่นทำงานอยู่ : ไม่ขยับเวลา นาทีถัดไปทำต่อ
+  if (top > last && (!list.length || aisRun_(null, list))) P.setProperty('LAST_NEW', String(top));
 }
 /** ตรวจว่าต่อ Supabase และโฟลเดอร์ Drive ได้ */
 function checkSetup() {
@@ -41,14 +57,15 @@ function runImport() { aisRun_(aisDaysAgo_(AIS_LOOKBACK_DAYS)); }
 /** ย้อนหลังตั้งแต่วันเริ่มระบบ ถ้าขึ้นว่ายังไม่หมด ให้รันซ้ำ */
 function backfill() { aisRun_(AIS_START); }
 
-function aisRun_(since) {
+/** คืน true เมื่อทำครบทุกไฟล์ */
+function aisRun_(since, list) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) { Logger.log('รอบก่อนยังทำงานอยู่'); return; }
+  if (!lock.tryLock(1000)) { Logger.log('รอบก่อนยังทำงานอยู่'); return false; }
   try {
-    if (since < AIS_START) since = AIS_START;
-    var t0 = Date.now(), files = aisFromDrive_(since), ok = 0, fail = 0, dup = 0, skip = 0, more = false, P = PropertiesService.getScriptProperties();
+    if (since && since < AIS_START) since = AIS_START;
+    var t0 = Date.now(), files = list || aisFromDrive_(since), ok = 0, fail = 0, dup = 0, skip = 0, more = false, P = PropertiesService.getScriptProperties();
     var plain = files.filter(function (f) { return !f.eml; }), seen = {};
-    if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return; }
+    if (!files.length) { Logger.log('ไม่พบไฟล์ใหม่'); return true; }
     var look = function (l) { for (var s = 0; s < l.length; s += 200) aisRpc_('import_seen', { p_md5: l.slice(s, s + 200) }).forEach(function (m) { seen[m] = 1; }); };
     plain.forEach(function (f) { f.md5 = AIS_VER + aisMd5_(f.blob.getBytes()); }); look(plain.map(function (f) { return f.md5; }));
     // เก่าไปใหม่ เพื่อให้ไฟล์แก้ไขที่ส่งมาทีหลังเป็นตัวสุดท้าย
@@ -74,6 +91,7 @@ function aisRun_(since) {
       catch (e) { fail++; Logger.log('ผิดพลาด ' + f.name + ' : ' + e.message); }
     }
     Logger.log((more ? 'ยังไม่หมด รันซ้ำหรือรอรอบถัดไป' : 'ครบแล้ว') + ' · ส่ง ' + ok + ' ไฟล์ ซ้ำ ' + dup + ' ไฟล์ ข้ามเมลรายงานอื่น ' + skip + ' ฉบับ ผิดพลาด ' + fail + ' ไฟล์');
+    return !more;
   } finally { lock.releaseLock(); }
 }
 
