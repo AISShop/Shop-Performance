@@ -15,7 +15,7 @@ var AIS_START = '2026-12-01';      // วันเริ่มระบบ
 var AIS_LOOKBACK_DAYS = 4;         // รอบปกติดูย้อนกี่วัน
 var AIS_VER = 'v2-';               // เปลี่ยนเมื่อเพิ่มคอลัมน์ เพื่อให้ไฟล์เดิมถูกอ่านใหม่
 var AIS_CHUNK = 1000;              // แถวต่อการส่ง 1 ครั้ง
-var AIS_MAX_MS = 270000;           // หยุดก่อนชนเพดาน 6 นาที รอบถัดไปทำต่อ
+var AIS_MAX_MS = 150000;           // เพดานต่อชุด หยุดก่อนชน 6 นาทีของ Google รอบถัดไปทำต่อ
 
 // คอลัมน์ที่ส่ง เท่านั้น : ชื่อ ที่อยู่ เบอร์ เลขบัตรของลูกค้าไม่ถูกอ่านออกมา
 // ชื่อ-นามสกุลพนักงานไม่ส่ง (null = ช่องที่เลิกใช้)
@@ -36,16 +36,23 @@ function installHourly() {
 function checkNew() {
   var P = PropertiesService.getScriptProperties(), id = (P.getProperty('DRIVE_FOLDER_ID') || '').trim(), start = new Date(aisDaysAgo_(AIS_LOOKBACK_DAYS) + 'T00:00:00+07:00').getTime();
   if (!id) throw new Error('ยังไม่ได้ใส่ DRIVE_FOLDER_ID ใน Script Properties');
-  var last = Math.max(Number(P.getProperty('LAST_NEW') || 0), start), top = last, list = [];
-  var it = DriveApp.searchFiles("'" + id + "' in parents and trashed = false and modifiedDate > '" + new Date(last - 1000).toISOString().slice(0, 19) + "'");
-  while (it.hasNext()) {
-    var f = it.next(), t = f.getLastUpdated().getTime(), n = f.getName(); if (t <= last) continue;
-    top = Math.max(top, t);
-    if (/\.eml$/i.test(n)) { if (!P.getProperty('EML_' + f.getId())) list.push({ name: n, file: f, id: f.getId(), eml: true, time: t }); }
-    else if (/\.(zip|csv)$/i.test(n)) list.push({ name: n, blob: f.getBlob(), time: t });
+  var t0 = Date.now(), last = Math.max(Number(P.getProperty('LAST_NEW') || 0), start), all = [];
+  // ถามย้อนเผื่อ 3 ชั่วโมง เพราะไฟล์ที่ลากขึ้นเองอาจมีเวลาแก้ไขเก่ากว่าเวลาที่ขึ้นไดรฟ์
+  var it = DriveApp.searchFiles("'" + id + "' in parents and trashed = false and modifiedDate > '" + new Date(Math.max(last - 10800000, start)).toISOString().slice(0, 19) + "'");
+  while (it.hasNext()) { var f = it.next(), t = Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime()); if (t > last) all.push({ f: f, t: t }); }
+  all.sort(function (a, b) { return a.t - b.t; });
+  // ทำทีละชุดเล็ก จำว่าถึงไหนแล้ว : รอบถัดไปไม่ต้องอ่านไฟล์ที่ทำแล้วซ้ำ
+  while (all.length && Date.now() - t0 < 180000) {
+    var n = 5; while (n < all.length && all[n].t === all[n - 1].t) n++;
+    var part = all.splice(0, n), list = [];
+    part.forEach(function (x) {
+      var f = x.f, nm = f.getName();
+      if (/\.eml$/i.test(nm)) { if (!P.getProperty('EML_' + f.getId())) list.push({ name: nm, file: f, id: f.getId(), eml: true, time: x.t }); }
+      else if (/\.(zip|csv)$/i.test(nm)) list.push({ name: nm, blob: f.getBlob(), time: x.t });
+    });
+    if (list.length && !aisRun_(null, list)) return;   // ยังไม่หมดหรือรอบอื่นทำงานอยู่ : นาทีถัดไปทำต่อ
+    P.setProperty('LAST_NEW', String(part[part.length - 1].t));
   }
-  // ยังไม่หมดหรือรอบอื่นทำงานอยู่ : ไม่ขยับเวลา นาทีถัดไปทำต่อ
-  if (top > last && (!list.length || aisRun_(null, list))) P.setProperty('LAST_NEW', String(top));
 }
 /** ตรวจว่าต่อ Supabase และโฟลเดอร์ Drive ได้ */
 function checkSetup() {
