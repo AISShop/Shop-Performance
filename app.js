@@ -24,7 +24,7 @@ async function all(mk) { let o = [], i = 0, d; do { d = ok(await mk().range(i, i
 const args = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
 const rep = async (o) => { const l = await all(() => sb.rpc('report', args(o)).order('key')); if (o.p_group === 'BRANCH') l.forEach((x) => x.label = noA(x.label)); return l; };
 const days = (o) => all(() => sb.rpc('report_days', args(o)).order('key').order('sale_date'));
-const seg = (list, on, act) => `<div class="row">${list.map(([v, n]) => `<button class="b" data-${act}="${esc(v)}" aria-pressed="${v === on}">${esc(n)}</button>`).join('')}</div>`;
+const seg = (list, on, act) => `<div class="row seg">${list.map(([v, n]) => `<button class="b" data-${act}="${esc(v)}" aria-pressed="${v === on}">${esc(n)}</button>`).join('')}</div>`;
 const tabs = (on) => `<div class="tabs" role="group" aria-label="Area">${[['', 'ทุก Area']].concat(areas().map((x) => [x, areaT(x)])).map(([v, n]) => `<button class="b" data-ar="${esc(v)}" aria-pressed="${v === on}">${esc(n)}</button>`).join('')}</div>`;
 const onTabs = (m, f) => { $$('[data-ar]', m).forEach((b) => b.onclick = () => f(b.dataset.ar)); const t = $('.tabs', m), c = t && $('[aria-pressed=true]', t); if (c) t.scrollLeft = c.offsetLeft - t.offsetLeft - t.clientWidth / 2 + c.offsetWidth / 2; };
 const opt = (l, on) => l.map(([v, n]) => `<option value="${esc(v)}"${v === on ? ' selected' : ''}>${esc(n)}</option>`).join('');
@@ -72,16 +72,25 @@ async function master() {
 
 // ---------- โครงหน้า ----------
 const PAGES = { home: ['หน้าแรก', home], dash: ['Dashboard', dash], report: ['Report', report], load: ['โหลดไฟล์', load, 1], branch: ['สาขา', branchPage, 1], product: ['สินค้า', productPage, 1], staff: ['พนักงาน', staffPage, 0, 1], target: ['เป้า', targetPage, 1], user: ['ผู้ใช้', userPage, 1] };
+const IC = { home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>', dash: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>', report: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>', load: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', branch: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', product: '<path d="M7 2h10v20H7zM11 18h2"/>', staff: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', user: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', pw: '<path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/>', out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+// เมนูมือถือ : แผงขาวเลื่อนจากซ้าย
+function drawer(on) {
+  const n = $('nav'), b = $('#mn'); if (!n || !b) return; n.classList.toggle('on', on); $('#dim').classList.toggle('on', on); b.setAttribute('aria-expanded', on); document.body.style.overflow = on ? 'hidden' : ''; (on ? $('#mx') : b).focus({ preventScroll: true });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('nav.on')) drawer(false); });
 function go(p) {
+  document.body.style.overflow = '';
   const can = (v) => (!v[2] || me.role === 'ADMIN') && (!v[3] || me.see_person);
   page = PAGES[p] && can(PAGES[p]) ? p : 'home'; const id = ++seq;
-  app.innerHTML = `<div class="wrap"><nav aria-label="เมนูหลัก"><b>Shop Performance</b>${Object.entries(PAGES).filter(([, v]) => can(v)).map(([k, v]) => `<button data-go="${k}"${k === page ? ' aria-current="page"' : ''}>${v[0]}</button>`).join('')}<button class="who" data-acc="pw">เปลี่ยนรหัส</button><button data-acc="out">ออก</button></nav><main id="m" class="wrap" style="padding:0"><p class="wait">กำลังโหลด…</p></main></div>`;
-  $$('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go)); $('[data-acc=pw]').onclick = () => newPass(); $('[data-acc=out]').onclick = async () => { await sb.auth.signOut(); me = null; page = 'home'; Object.assign(st, { p: null, s: '', g: 'AREA', a: '', l: '', m: '' }); login(); };
-  const c = $('nav [aria-current]'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+  app.innerHTML = `<div class="wrap"><div class="mb"><button id="mn" aria-label="เปิดเมนู" aria-expanded="false">${ic('menu')}</button><b>Shop Performance</b><span>${PAGES[page][0]}</span></div><div id="dim"></div><nav aria-label="เมนูหลัก"><b>Shop Performance</b><button id="mx" aria-label="ปิดเมนู">${ic('x')}</button>${Object.entries(PAGES).filter(([, v]) => can(v)).map(([k, v]) => `<button data-go="${k}"${k === page ? ' aria-current="page"' : ''}>${ic(k)}${v[0]}</button>`).join('')}<button class="who" data-acc="pw">${ic('pw')}เปลี่ยนรหัส</button><button data-acc="out">${ic('out')}ออก</button></nav><main id="m" class="wrap" style="padding:0"><p class="wait">กำลังโหลด…</p></main></div>`;
+  $$('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go)); $('#mn').onclick = () => drawer(true); $('#mx').onclick = $('#dim').onclick = () => drawer(false); $('[data-acc=pw]').onclick = () => newPass(); $('[data-acc=out]').onclick = async () => { await sb.auth.signOut(); me = null; page = 'home'; Object.assign(st, { p: null, s: '', g: 'AREA', a: '', l: '', m: '' }); login(); };
+  const c = $('nav [aria-current]'); if (c && innerWidth > 800) c.scrollIntoView({ block: 'nearest', inline: 'center' });
   run(id, PAGES[page][1]);
 }
 async function run(id, f) { const m = $('#m'); try { await f(m, () => id === seq); } catch (e) { if (id === seq) { m.innerHTML = `<div class="card"><h2>แสดงข้อมูลไม่ได้</h2><div>${esc(msg(e))}</div></div>`; } } }
 const again = () => run(++seq, PAGES[page][1]);
+new MutationObserver(() => { if (innerWidth <= 800) $$('.seg:not([data-v])').forEach((t) => { t.dataset.v = 1; const c = $('[aria-pressed=true]', t); if (c) t.scrollLeft = c.offsetLeft - t.offsetLeft - t.clientWidth / 2 + c.offsetWidth / 2; }); }).observe(app, { childList: true, subtree: true });
 const mbar = () => `<label class="row">เดือน <select id="mo">${opt(months(), st.m)}</select></label>`;
 const stamp = () => `<div class="mute">${info.daily ? `ข้อมูลขายถึง ${dt(info.daily)} · Care Plus ถึง ${dt(info.care)}` : 'ยังไม่มีข้อมูลขายในระบบ'}</div>`;
 
