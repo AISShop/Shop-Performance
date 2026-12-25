@@ -2,7 +2,8 @@
 
 Trade-in (iPhone 17 / 18 / Duo), Care Plus, Tablet, Finance, Smart Watch
 
-- `supabase/01_schema.sql` ตาราง สูตรคำนวณ และสิทธิ์
-- `apps-script/AISShopImport.gs` ดึงไฟล์จาก Gmail / Google Drive เข้า Supabase
+- `index.html` `app.js` `parser.js` `style.css` หน้าเว็บ (GitHub Pages)
+- `supabase/` ตาราง สูตร สิทธิ์ (รัน 01 แล้ว 02) และ Edge Function `admin-users`
+- `apps-script/AISShopImport.gs` ดึงไฟล์จาก Gmail / Google Drive
 
-ข้อมูลตั้งต้น (สาขา รุ่น เป้า) และรหัสทุกชนิดไม่เก็บใน repo นี้
+repo นี้เป็นสาธารณะ ข้อมูลจริง เป้า และรหัสทุกชนิดไม่เก็บที่นี่
