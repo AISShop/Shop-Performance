@@ -1,6 +1,10 @@
 (function () {
 'use strict';
-const C = window.AIS_CONFIG, sb = window.supabase.createClient(C.url, C.key);
+const C = window.AIS_CONFIG, 
+  // เน็ตสะดุดหรือเซิร์ฟเวอร์ไม่ว่าง : ลองซ้ำเองเฉพาะการอ่านข้อมูล การบันทึกไม่ลองซ้ำ
+  READ = /\/rpc\/(report|report_month|report_days|data_info|my_access|unmapped_models|export_lines|staff_activity)(\?|$)/,
+  steady = async (u, o = {}) => { const url = String(u.url || u), rd = !o.method || o.method === 'GET' || o.method === 'HEAD' || READ.test(url); for (let i = 0; ; i++) { try { const r = await fetch(u, o); if (!rd || i >= 2 || ![408, 429, 500, 502, 503, 504, 520, 522, 524].includes(r.status)) return r; } catch (e) { if (!rd || i >= 2) throw e; } await new Promise((q) => setTimeout(q, 600 * (i + 1) ** 2)); } },
+  sb = window.supabase.createClient(C.url, C.key, { global: { fetch: steady } });
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], app = $('#app');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (n, d) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -22,7 +26,11 @@ const ok = (r) => { if (r.error) throw r.error; return r.data; };
 // อ่านให้ครบทุกแถว (เซิร์ฟเวอร์ส่งครั้งละไม่เกิน 1,000)
 async function all(mk) { let o = [], i = 0, d; do { d = ok(await mk().range(i, i + 999)); o = o.concat(d); i += 1000; } while (d.length === 1000); return o; }
 const args = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
-const rep = async (o) => { const l = await all(() => sb.rpc('report', args(o)).order('key')); if (o.p_group === 'BRANCH') l.forEach((x) => x.label = noA(x.label)); return l; };
+// จำผลที่ดึงแล้วไว้ในหน่วยความจำ ล้างเมื่อมีไฟล์ใหม่หรือมีการบันทึก
+let memo = new Map();
+const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 200) m.delete(m.keys().next().value); } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
+const rep = async (o) => keep('r' + JSON.stringify(args(o)), () => repGet(o));
+const repGet = async (o) => { const l = await all(() => sb.rpc('report', args(o)).order('key')); if (o.p_group === 'BRANCH') l.forEach((x) => x.label = noA(x.label)); return l; };
 const days = (o) => all(() => sb.rpc('report_days', args(o)).order('key').order('sale_date'));
 const seg = (list, on, act) => `<div class="row seg">${list.map(([v, n]) => `<button class="b" data-${act}="${esc(v)}" aria-pressed="${v === on}">${esc(n)}</button>`).join('')}</div>`;
 const tabs = (on) => `<div class="tabs" role="group" aria-label="Area">${[['', 'ทุก Area']].concat(areas().map((x) => [x, areaT(x)])).map(([v, n]) => `<button class="b" data-ar="${esc(v)}" aria-pressed="${v === on}">${esc(n)}</button>`).join('')}</div>`;
@@ -67,16 +75,16 @@ async function boot() {
 }
 async function master() {
   const r = await Promise.all([sb.rpc('data_info'), sb.from('products').select('*').order('sort'), sb.from('product_series').select('*').order('sort'), sb.from('branches').select('*').order('code').limit(1000)]);
-  info = ok(r[0]); products = ok(r[1]).filter((x) => x.active || me.role === 'ADMIN'); series = ok(r[2]); branches = ok(r[3]); branches.forEach((b) => b.name = noA(b.name));
+  memo = new Map(); info = ok(r[0]); products = ok(r[1]).filter((x) => x.active || me.role === 'ADMIN'); series = ok(r[2]); branches = ok(r[3]); branches.forEach((b) => b.name = noA(b.name));
 }
 
 // ---------- อัปเดตหน้าเองเมื่อมีไฟล์ใหม่เข้า ----------
 // ถามเวลาไฟล์ล่าสุดทุก 30 วินาที ถ้าผู้ใช้กำลังเลือกหรือเปิดรายการค้างอยู่ ขึ้นปุ่มให้กดเองแทน
-const LIVE = ['home', 'dash', 'report', 'load']; let liveOn = false;
+const LIVE = ['home', 'dash', 'report', 'load']; let liveOn = false, quiet = false;   // quiet = อัปเดตเบื้องหลัง ไม่ล้างหน้าระหว่างรอ
 const busy = () => { const a = document.activeElement; return !!((a && a.closest('#m') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) || $('#m details[open]') || $('#m .b:disabled') || $('#fi:disabled') || $('nav.on')); };
 async function refresh() {
   $('#nw').hidden = true; await master(); if (!LIVE.includes(page)) return; const y = scrollY, up = $('#up') && $('#up').innerHTML, f = $('#rw'), v = f && [...f.elements].map((x) => x.value), t = $('#rwt') && $('#rwt').textContent;
-  if (me.role === 'ADMIN') badge(); await run(++seq, PAGES[page][1]); if (up && $('#up')) $('#up').innerHTML = up; if (v && $('#rw')) { [...$('#rw').elements].forEach((x, i) => { if (x.tagName !== 'BUTTON') x.value = v[i]; }); $('#rwt').textContent = t; } scrollTo(0, y);
+  if (me.role === 'ADMIN') badge(); quiet = true; try { await run(++seq, PAGES[page][1], 1); } finally { quiet = false; } if (up && $('#up')) $('#up').innerHTML = up; if (v && $('#rw')) { [...$('#rw').elements].forEach((x, i) => { if (x.tagName !== 'BUTTON') x.value = v[i]; }); $('#rwt').textContent = t; } scrollTo(0, y);
 }
 async function poll() {
   if (liveOn || !me || document.hidden || !$('#m') || !LIVE.includes(page)) return; liveOn = true;
@@ -104,7 +112,7 @@ function go(p) {
   if (me.role === 'ADMIN') badge();
   run(id, PAGES[page][1]);
 }
-async function run(id, f) { const m = $('#m'); try { await f(m, () => id === seq); } catch (e) { if (id === seq) { m.innerHTML = `<div class="card"><h2>แสดงข้อมูลไม่ได้</h2><div>${esc(msg(e))}</div></div>`; } } }
+async function run(id, f, soft) { const m = $('#m'); try { await f(m, () => id === seq); } catch (e) { if (soft && m.querySelector('h1')) return; if (id === seq) { m.innerHTML = `<div class="card"><h2>แสดงข้อมูลไม่ได้</h2><div>${esc(msg(e))}</div></div>`; } } }
 const again = () => run(++seq, PAGES[page][1]);
 new MutationObserver(() => { if (innerWidth <= 800) $$('.seg:not([data-v])').forEach((t) => { t.dataset.v = 1; const c = $('[aria-pressed=true]', t); if (c) t.scrollLeft = c.offsetLeft - t.offsetLeft - t.clientWidth / 2 + c.offsetWidth / 2; }); }).observe(app, { childList: true, subtree: true });
 // เช็คไฟล์ Daily : ทุกภาคต้องมีวันละ 1 ไฟล์ นับถึงเมื่อวาน
@@ -171,7 +179,7 @@ const shot = async (b, f) => { b.disabled = true; try { await f(); } catch (e) {
 const SNOTE = 'วงแหวน = ผลงานจริง · ขีด = เป้า · สีเขียว = เดือนนี้ · สีส้ม = เดือนก่อน';
 async function pull(p, o) {
   const pr = period(p), q = { p_product: p.id, p_series: o.s, p_area: o.a, p_location: o.l }, pf = back(pr.from), pt = back(pr.to);
-  const [py, pm] = P(pf), mon = (f, t) => all(() => sb.rpc('report_month', args({ ...q, p_group: o.g, p_from: f, p_to: t })).order('key')), ix = (l) => Object.fromEntries(l.map((x) => [x.key, x.d]));
+  const [py, pm] = P(pf), mon = (f, t) => { const z = args({ ...q, p_group: o.g, p_from: f, p_to: t }); return keep('m' + JSON.stringify(z), () => all(() => sb.rpc('report_month', z).order('key'))); }, ix = (l) => Object.fromEntries(l.map((x) => [x.key, x.d]));
   const [cur, old, d1, d2, tot] = await Promise.all([rep({ ...q, p_group: o.g, p_from: pr.from, p_to: pr.to }), rep({ ...q, p_group: o.g, p_from: pf, p_to: pt }), mon(pr.from, pr.to), mon(pf, iso(py, pm, dim(py, pm))), noT(p) ? rep({ ...q, p_group: 'ALL', p_from: pr.from, p_to: pr.to }) : []]);
   return { pr, cur: share(cur, tot[0]), old: Object.fromEntries(old.map((x) => [x.key, x])), a: ix(d1), b: ix(d2) };
 }
@@ -240,7 +248,7 @@ async function dash(m, alive) {
   const wire = () => { $$('[data-p]', m).forEach((b) => b.onclick = () => { st.p = b.dataset.p; st.s = ''; st.rs = ''; again(); }); $$('[data-g]', m).forEach((b) => b.onclick = () => { const g = b.dataset.g; st.g = g === 'RANKA' ? 'RANK' : g; if (g === 'RANKA') Object.assign(st, { rk: 'AREA', a: '', rs: '' }); else if (g === 'RANK' && st.rk === 'AREA') st.rk = 'BRANCH'; if (st.g !== 'STAFF') st.l = ''; if (st.g === 'AREA') st.a = ''; again(); }); $$('[data-s]', m).forEach((b) => b.onclick = () => { st.s = b.dataset.s; again(); });
     onTabs(m, (v) => { st.a = v; st.l = ''; if (v && st.g === 'AREA') st.g = 'BRANCH'; if (v && st.rk === 'AREA') st.rk = 'BRANCH'; again(); }); $$('[data-cr]', m).forEach((b) => b.onclick = () => { st.l = ''; if (!b.dataset.cr) st.a = ''; if (st.g !== 'RANK') st.g = b.dataset.cr ? 'BRANCH' : 'AREA'; else if (st.rk === 'STAFF' && b.dataset.cr) st.rk = 'BRANCH'; again(); });
     $('#mo').onchange = (e) => { st.m = e.target.value; again(); }; $('#lc').onchange = (e) => { st.l = e.target.value; if (st.l && me.see_person) { if (st.g === 'RANK') st.rk = 'STAFF'; else st.g = 'STAFF'; } again(); }; };
-  m.innerHTML = head('กำลังโหลด…'); wire();
+  if (!quiet) { m.innerHTML = head('กำลังโหลด…'); wire(); }
   if (st.g === 'RANK') {
     if (st.rk === 'STAFF' && !me.see_person) st.rk = 'BRANCH'; const pr = period(p), g = st.rk, q = { p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_from: pr.from, p_to: pr.to }, l = await rep({ ...q, p_group: g }); if (!alive()) return; share(l, { den: l.reduce((x, y) => x + +y.den, 0) });
     const O = rkOpts(p, l), G = g === 'AREA' ? [] : [['BRANCH', 'สาขา']].concat(me.see_person ? [['STAFF', 'พนักงาน']] : []), go = g === 'AREA' || (g === 'BRANCH' && me.see_person), k = O.some((x) => x[0] === st.rs) ? st.rs : rkKey(p, l); let lim = 100;
@@ -417,7 +425,7 @@ async function branchPage(m) {
   $$('tr[data-c] button').forEach((b) => b.onclick = () => act(b, async () => { const r = b.closest('tr'), g = (n) => $(`[name=${n}]`, r).value; ok(await sb.from('branches').update({ name: g('name').trim(), area: normA(g('area')), status: g('status') }).eq('code', r.dataset.c)); await master(); }));
   $('#nb').onsubmit = (e) => { e.preventDefault(); const f = e.target; act($('button', f), async () => { ok(await sb.from('branches').insert({ code: f.code.value.trim(), name: f.elements.name.value.trim(), area: normA(f.area.value) })); await master(); again(); }); };
 }
-async function act(b, f, t) { b.disabled = true; try { await f(); toast(t || 'บันทึกแล้ว'); } catch (e) { toast(/duplicate/i.test(e.message) ? 'มีรายการนี้อยู่แล้ว' : msg(e), 1); } b.disabled = false; }
+async function act(b, f, t) { if (!/ดาวน์โหลด/.test(t || '')) memo = new Map(); b.disabled = true; try { await f(); if (!/ดาวน์โหลด/.test(t || '')) memo = new Map(); toast(t || 'บันทึกแล้ว'); } catch (e) { toast(/duplicate/i.test(e.message) ? 'มีรายการนี้อยู่แล้ว' : msg(e), 1); } b.disabled = false; }
 
 // ---------- สินค้า ----------
 const unmapped = async (pr) => { const [u, b] = await Promise.all([all(() => sb.rpc('unmapped_models', { p_from: pr.from, p_to: pr.to }).order('model')), sb.from('non_device_brands').select('brand')]), x = new Set(ok(b).map((q) => q.brand)); return u.filter((q) => !x.has(q.brand)).sort((a, c) => c.units - a.units); };
