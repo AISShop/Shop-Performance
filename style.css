@@ -95,3 +95,4 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 @media(max-width:800px){.s2,.s2.m{gap:8px}.s2r{padding:12px 10px 4px}.s2 .rh{flex-wrap:nowrap}.s2 .rh h2{display:block;font-size:16px}.s2 .lk{font-size:13px;white-space:nowrap}.r2{gap:7px;min-height:58px}.r2 .no{min-width:24px;height:24px;font-size:12px}.r2n{display:block;line-height:1.25}.r2n b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font-size:13px}.r2n .mute{display:none}.r2v{display:block;text-align:right;line-height:1.25}.r2v b{display:block;font-size:14px}.r2v .mute{display:block;min-width:0;font-size:11px;white-space:nowrap}}
 .total .pill.mute{color:var(--mute)}
 #sp[hidden]{display:none}.alert.w{box-shadow:inset 5px 0 0 #e58a00}#stb .bar{display:block;flex:none;height:12px}
+@media(min-width:801px) and (max-width:1420px){nav{gap:1px;padding-left:16px}nav button{padding:0 9px}nav b{margin-right:4px}.bdg{margin-left:5px}}
