@@ -70,6 +70,21 @@ async function master() {
   info = ok(r[0]); products = ok(r[1]).filter((x) => x.active || me.role === 'ADMIN'); series = ok(r[2]); branches = ok(r[3]); branches.forEach((b) => b.name = noA(b.name));
 }
 
+// ---------- อัปเดตหน้าเองเมื่อมีไฟล์ใหม่เข้า ----------
+// ถามเวลาไฟล์ล่าสุดทุก 30 วินาที ถ้าผู้ใช้กำลังเลือกหรือเปิดรายการค้างอยู่ ขึ้นปุ่มให้กดเองแทน
+const LIVE = ['home', 'dash', 'report', 'load']; let liveOn = false;
+const busy = () => { const a = document.activeElement; return !!((a && a.closest('#m') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) || $('#m details[open]') || $('#m .b:disabled') || $('#fi:disabled') || $('nav.on')); };
+async function refresh() {
+  $('#nw').hidden = true; await master(); if (!LIVE.includes(page)) return; const y = scrollY, up = $('#up') && $('#up').innerHTML, f = $('#rw'), v = f && [...f.elements].map((x) => x.value), t = $('#rwt') && $('#rwt').textContent;
+  if (me.role === 'ADMIN') badge(); await run(++seq, PAGES[page][1]); if (up && $('#up')) $('#up').innerHTML = up; if (v && $('#rw')) { [...$('#rw').elements].forEach((x, i) => { if (x.tagName !== 'BUTTON') x.value = v[i]; }); $('#rwt').textContent = t; } scrollTo(0, y);
+}
+async function poll() {
+  if (liveOn || !me || document.hidden || !$('#m') || !LIVE.includes(page)) return; liveOn = true;
+  try { const n = ok(await sb.rpc('data_info')); if (n && n.last && n.last !== info.last) { if (busy()) $('#nw').hidden = false; else await refresh(); } } catch (e) { /* เน็ตหลุด รอบหน้าลองใหม่ */ }
+  liveOn = false;
+}
+setInterval(poll, 30000); document.addEventListener('visibilitychange', poll);
+
 // ---------- โครงหน้า ----------
 const PAGES = { home: ['หน้าแรก', home], dash: ['Dashboard', dash], report: ['Report', report], load: ['Upload/Download file', load, 1], branch: ['สาขา', branchPage, 1], product: ['สินค้า', productPage, 1], staff: ['พนักงาน', staffPage, 0, 1], target: ['เป้า', targetPage, 1], user: ['ผู้ใช้', userPage, 1] };
 const IC = { home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>', dash: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>', report: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>', load: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', branch: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', product: '<path d="M7 2h10v20H7zM11 18h2"/>', staff: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', user: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', pw: '<path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/>', out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
@@ -83,8 +98,8 @@ function go(p) {
   document.body.style.overflow = '';
   const can = (v) => (!v[2] || me.role === 'ADMIN') && (!v[3] || me.see_person);
   page = PAGES[p] && can(PAGES[p]) ? p : 'home'; const id = ++seq;
-  app.innerHTML = `<div class="wrap"><div class="mb"><button id="mn" aria-label="เปิดเมนู" aria-expanded="false">${ic('menu')}</button><b>Shop Performance</b><span>${PAGES[page][0]}</span></div><div id="dim"></div><nav aria-label="เมนูหลัก"><b>Shop Performance</b><button id="mx" aria-label="ปิดเมนู">${ic('x')}</button>${Object.entries(PAGES).filter(([, v]) => can(v)).map(([k, v]) => `<button data-go="${k}"${k === page ? ' aria-current="page"' : ''}>${ic(k)}${v[0]}${k === 'load' ? '<i class="bdg" id="bdg" hidden></i>' : ''}</button>`).join('')}<button class="who" data-acc="pw">${ic('pw')}เปลี่ยนรหัส</button><button data-acc="out">${ic('out')}ออก</button></nav><main id="m" class="wrap" style="padding:0"><p class="wait">กำลังโหลด…</p></main></div>`;
-  $$('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go)); $('#mn').onclick = () => drawer(true); $('#mx').onclick = $('#dim').onclick = () => drawer(false); $('[data-acc=pw]').onclick = () => newPass(); $('[data-acc=out]').onclick = async () => { await sb.auth.signOut(); me = null; page = 'home'; Object.assign(st, { p: null, s: '', g: 'AREA', a: '', l: '', m: '' }); login(); };
+  app.innerHTML = `<div class="wrap"><div class="mb"><button id="mn" aria-label="เปิดเมนู" aria-expanded="false">${ic('menu')}</button><b>Shop Performance</b><span>${PAGES[page][0]}</span></div><div id="dim"></div><nav aria-label="เมนูหลัก"><b>Shop Performance</b><button id="mx" aria-label="ปิดเมนู">${ic('x')}</button>${Object.entries(PAGES).filter(([, v]) => can(v)).map(([k, v]) => `<button data-go="${k}"${k === page ? ' aria-current="page"' : ''}>${ic(k)}${v[0]}${k === 'load' ? '<i class="bdg" id="bdg" hidden></i>' : ''}</button>`).join('')}<button class="who" data-acc="pw">${ic('pw')}เปลี่ยนรหัส</button><button data-acc="out">${ic('out')}ออก</button></nav><button class="b go" id="nw" hidden>มีไฟล์ใหม่เข้า · กดเพื่ออัปเดต</button><main id="m" class="wrap" style="padding:0"><p class="wait">กำลังโหลด…</p></main></div>`;
+  $$('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go)); $('#nw').onclick = refresh; $('#mn').onclick = () => drawer(true); $('#mx').onclick = $('#dim').onclick = () => drawer(false); $('[data-acc=pw]').onclick = () => newPass(); $('[data-acc=out]').onclick = async () => { await sb.auth.signOut(); me = null; page = 'home'; Object.assign(st, { p: null, s: '', g: 'AREA', a: '', l: '', m: '' }); login(); };
   const c = $('nav [aria-current]'); if (c && innerWidth > 800) c.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (me.role === 'ADMIN') badge();
   run(id, PAGES[page][1]);

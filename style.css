@@ -84,3 +84,4 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 .fc th,.fc td{text-align:center;white-space:nowrap}.fc .sum>*{font-weight:700;background:#f6faef}
 @media(max-width:800px){.fc{padding:6px 4px}.fc th,.fc td{padding-left:3px;padding-right:3px;font-size:13px}.fc .pill{padding:2px 6px;font-size:12px}.ms{grid-template-columns:76px 84px minmax(0,1fr);gap:4px 8px;font-size:14px}nav .bdg{margin-left:auto}}
 .ml{gap:0}
+#nw{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;box-shadow:0 6px 20px rgba(27,51,18,.3)}#nw[hidden]{display:none}
