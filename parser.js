@@ -2,7 +2,7 @@
 (function () {
 var AIS_DAILY_COLS = ['LOCATION CODE', 'PROCESS DATE', 'LOCATION REGION', 'SALE TYPE', 'RECPT/INV DATE', 'RECPT/INV NO', 'DOC TYPE', 'CN DATE',
   'STATUS', 'PRODUCT TYPE', 'BRAND', 'MODEL', 'SERIAL NO', 'QTY', 'GRAND TOTAL', 'PAY TYPE', 'PAID AMT',
-  'SALE EMPLOYEE CODE', 'SALE EMPLOYEE NAME', 'SALE_EMPLOYEE_ID', 'SALE_ORDER_OTH_NO'];
+  'SALE EMPLOYEE CODE', null, 'SALE_EMPLOYEE_ID', 'SALE_ORDER_OTH_NO'];
 var AIS_CARE_COLS = ['order_num', 'order_completed_dt', 'location_cd', 'location_region', 'emp_login', 'order_imei_number', 'order_brand', 'order_model',
   'package_duration', 'order_price_per_unit', 'order_promotion_name', 'delete_dt'];
 
@@ -39,7 +39,7 @@ function aisParse_(name, text) {
 }
 function aisCols_(head, want) {
   head = head.map(function (h) { return h.trim(); });
-  return want.map(function (w) { var k = head.indexOf(w); if (k < 0) throw new Error('ไม่พบคอลัมน์ ' + w); return k; });
+  return want.map(function (w) { if (w === null) return -1; var k = head.indexOf(w); if (k < 0) throw new Error('ไม่พบคอลัมน์ ' + w); return k; });
 }
 function aisVal_(s) { s = (s === undefined || s === null) ? '' : String(s).trim(); return s === '' ? null : s; }
 function aisNum_(s, i) { if (s === null) return null; var n = Number(s.replace(/,/g, '')); if (isNaN(n)) throw new Error('แถว ' + (i + 1) + ' ตัวเลขผิด รูปแบบไฟล์อาจเปลี่ยน'); return n; }
