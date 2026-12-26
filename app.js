@@ -22,7 +22,7 @@ const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.
 const UD = '@user.invalid', uname = (e) => String(e || '').endsWith(UD) ? e.slice(0, -UD.length) : e;
 const umail = (v) => { v = v.trim().toLowerCase(); if (v.includes('@')) return v; if (!/^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/.test(v) || v.includes('..')) throw new Error('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3–32 ตัว ไม่มีเว้นวรรค'); return v + UD; };
 let me, info, products = [], series = [], branches = [], page = 'home', seq = 0;
-const st = { p: null, s: '', g: 'AREA', a: '', l: '', m: '', rk: 'BRANCH', rs: '' };
+const st = { p: null, s: '', g: 'AREA', a: '', l: '', m: '', rk: 'BRANCH', rs: '', u: '' };
 
 let tt; function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = '', err ? 7000 : 3000); }
 const msg = (e) => /read-only transaction|disk full|No space left/i.test(e.message) ? 'พื้นที่ฐานข้อมูลเต็ม รับไฟล์ใหม่ไม่ได้ ต้อง Back up และลบข้อมูลเก่าก่อน' : /JWT|expired/i.test(e.message) ? 'หมดเวลาใช้งาน กรุณาเข้าสู่ระบบใหม่' : /fetch|network/i.test(e.message) ? 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง' : /foreign key/i.test(e.message) ? 'ลบไม่ได้ ยังมีการใช้งานอยู่' : /row-level|permission/i.test(e.message) ? 'ไม่มีสิทธิ์ทำรายการนี้' : e.message;
@@ -144,7 +144,7 @@ async function master() {
 
 // ---------- อัปเดตหน้าเองเมื่อมีไฟล์ใหม่เข้า ----------
 // ถามเวลาไฟล์ล่าสุดทุก 30 วินาที ถ้าผู้ใช้กำลังเลือกหรือเปิดรายการค้างอยู่ ขึ้นปุ่มให้กดเองแทน
-const LIVE = ['home', 'dash', 'report', 'load']; let liveOn = false, quiet = false;   // quiet = อัปเดตเบื้องหลัง ไม่ล้างหน้าระหว่างรอ
+const LIVE = ['home', 'dash', 'person', 'report', 'load']; let liveOn = false, quiet = false;   // quiet = อัปเดตเบื้องหลัง ไม่ล้างหน้าระหว่างรอ
 const busy = () => { const a = document.activeElement; return !!((a && a.closest('#m') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) || $('#m details[open]') || $('#m .b:disabled') || $('#fi:disabled') || $('nav.on')); };
 async function refresh() {
   $('#nw').hidden = true; await master(); if (!LIVE.includes(page)) return; const y = scrollY, up = $('#up') && $('#up').innerHTML, f = $('#rw'), v = f && [...f.elements].map((x) => x.value), t = $('#rwt') && $('#rwt').textContent;
@@ -158,8 +158,8 @@ async function poll() {
 setInterval(poll, 30000); document.addEventListener('visibilitychange', poll);
 
 // ---------- โครงหน้า ----------
-const PAGES = { home: ['หน้าแรก', home], dash: ['Dashboard', dash], report: ['Report', report], load: ['Upload/Download file', load, 1], branch: ['สาขา', branchPage, 1], product: ['สินค้า', productPage, 1], staff: ['พนักงาน', staffPage, 0, 1], target: ['เป้า', targetPage, 1], teams: ['ส่ง Teams', teamsPage, 1], user: ['ผู้ใช้', userPage, 1], sec: ['ความปลอดภัย', secPage] };
-const IC = { sec: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/>', home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>', dash: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>', report: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>', load: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', branch: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', product: '<path d="M7 2h10v20H7zM11 18h2"/>', staff: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', teams: '<path d="M21 4L3 11l7 3 3 7zM10 14l5-5"/>', user: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', pw: '<path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/>', out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+const PAGES = { home: ['หน้าแรก', home], dash: ['Dashboard', dash], person: ['รายบุคคล', personPage, 0, 1], report: ['Report', report], load: ['Upload/Download file', load, 1], branch: ['สาขา', branchPage, 1], product: ['สินค้า', productPage, 1], staff: ['พนักงาน', staffPage, 0, 1], target: ['เป้า', targetPage, 1], teams: ['ส่ง Teams', teamsPage, 1], user: ['ผู้ใช้', userPage, 1], sec: ['ความปลอดภัย', secPage] };
+const IC = { person: '<circle cx="12" cy="7" r="4"/><path d="M5 21v-2a5 5 0 015-5h4a5 5 0 015 5v2M9 18l2 2 4-4"/>', sec: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/>', home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>', dash: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>', report: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>', load: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', branch: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', product: '<path d="M7 2h10v20H7zM11 18h2"/>', staff: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', teams: '<path d="M21 4L3 11l7 3 3 7zM10 14l5-5"/>', user: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', pw: '<path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/>', out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
 const ic = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 // เมนูมือถือ : แผงขาวเลื่อนจากซ้าย
 function drawer(on) {
@@ -262,11 +262,11 @@ const stats = (l) => `<span class="st">${l.filter(Boolean).map(([h, v, k]) => `<
 const pillT = (x) => x ? `<span class="pill ${x[1] === 'ok' ? '' : x[1]}">${x[0]}</span>` : '';
 const dayT = (pr, u) => `<span class="dt">รายวัน ${MN[P(pr.from)[1] - 1]}${u}</span>`;
 function card(p, r, old, a, b, pr, o) {
-  const [u, sp] = spark(p, a || {}, b || {}, pr, o.da, o.db), w = view(p, r, old, pr, o);
+  const [u, sp] = spark(p, a || {}, b || {}, pr, o.da, o.db), w = o.w || view(p, r, old, pr, o);
   return `<button class="card" data-k="${esc(o.k)}"${o.stop ? ' disabled' : ''}><span class="hd"><span><span class="name">${esc(o.name)}${tpB(o.tp)}</span>${rmk(o)}${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</span>${pillT(w.pill)}</span><span class="bd">${donut(w.d)}${stats(w.st)}</span>${o.mix ? `<span class="mixr">${mixD(o.mix)}${mixL(o.mix)}</span>` : ''}<span class="mt">${dayT(pr, u)}${sp}</span></button>`;
 }
 // ข้อมูลหนึ่งการ์ดสำหรับรูปสรุป
-const snap = (p, r, old, a, b, pr, o) => { const w = view(p, r, old, pr, o), y = dayS(p, a || {}, b || {}, pr, o.da, o.db); return { name: o.name, tp: o.tp ? [o.tp, tpK(o.tp)] : null, sub: o.sub || '', mix: o.mix || null, pill: w.pill, d: w.d, st: w.st.filter(Boolean), day: { ...y, t: MN[y.m - 1] + y.un } }; };
+const snap = (p, r, old, a, b, pr, o) => { const w = o.w || view(p, r, old, pr, o), y = dayS(p, a || {}, b || {}, pr, o.da, o.db); return { name: o.name, tp: o.tp ? [o.tp, tpK(o.tp)] : null, sub: o.sub || '', mix: o.mix || null, pill: w.pill, d: w.d, st: w.st.filter(Boolean), day: { ...y, t: MN[y.m - 1] + y.un } }; };
 const shot = async (b, f) => { b.disabled = true; try { await f(); } catch (e) { toast(msg(e), 1); } b.disabled = false; };
 const SNOTE = 'วงแหวน = ผลงานจริง · ขีด = เป้า · สีเขียว = เดือนนี้ · สีส้ม = เดือนก่อน';
 async function pull(p, o) {
@@ -397,6 +397,9 @@ async function dash(m, alive) {
   $$('[data-op]', m).forEach((b) => b.onclick = () => DL.forEach((x) => { x.open = !!b.dataset.op; fillL(x); }));
   $$('button.card[data-k]', m).forEach((b) => { if (!b.disabled) b.onclick = () => { if (st.g === 'AREA') Object.assign(st, { g: 'BRANCH', a: b.dataset.k, l: '' }); else Object.assign(st, { g: 'STAFF', l: b.dataset.k }); again(); scrollTo(0, 0); }; });
 }
+
+// ---------- รายบุคคล (อยู่ใน person.js) ----------
+function personPage(m, alive) { return window.PersonPage(m, alive, { st, me, products, quiet, esc, nf, dt, pc, opt, areaT, bname, tpB, rmk, tabs, onTabs, $, $$, live, areas, period, again, staffM, mbar, pull, rep, rkKey, ranked, view, calc, card, snap, shot, isCare, mixOf, nR, pv, unit, MINQ, HID, CN }); }
 
 // ---------- Report + Export ----------
 const COLS = (p) => isB(p) ? [['den', 'ชิ้น'], ['share', 'สัดส่วน'], ['amount', 'ยอดขาย (บาท)']] : noT(p) ? [['den', 'รายการ'], ['amount', 'ยอดขาย (บาท)'], ['share', 'สัดส่วน']] : p.target_unit === 'PCT' ? [['num', isR(p) ? 'Accessory (ชิ้น)' : 'จำนวน'], ['den', 'เครื่องที่ขาย'], ['pct', aT(p)], ['target', 'เป้า']].concat(p.den_scope === 'DEVICE' && p.method === 'PAY_ATTACH' ? [['paid', 'ยอดผ่อน (บาท)']] : []) : [['den', unit(p) === 'รายการ' ? 'รายการ' : 'เครื่อง'], ['amount', 'ยอดขาย (บาท)'], ['target', 'เป้า'], ['pct', '%Achieve']];
