@@ -5,7 +5,7 @@ const C = window.SHOP_CONFIG,
   // เน็ตสะดุดหรือเซิร์ฟเวอร์ไม่ว่าง : ลองซ้ำเองเฉพาะการอ่านข้อมูล การบันทึกไม่ลองซ้ำ
   READ = /\/rpc\/(report|report_models|report_month|report_month_den|report_days|data_info|my_access|unmapped_models|export_lines|staff_activity|staff_list|staff_alerts|staff_home|care_unpriced|sec_overview|storage_info)(\?|$)/,
   steady = async (u, o = {}) => { const url = String(u.url || u), rd = !o.method || o.method === 'GET' || o.method === 'HEAD' || READ.test(url); for (let i = 0; ; i++) { try { const r = await fetch(u, o); if (!rd || i >= 2 || ![408, 429, 500, 502, 503, 504, 520, 522, 524].includes(r.status)) return r; } catch (e) { if (!rd || i >= 2) throw e; } await new Promise((q) => setTimeout(q, 600 * (i + 1) ** 2)); } },
-  sb = window.supabase.createClient(C.url, C.key, { global: { fetch: steady } });
+  sb = window.supabase.createClient(C.url, C.key, window.Pin.can ? { global: { fetch: steady }, auth: { storage: window.Pin.store } } : { global: { fetch: steady } });
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], app = $('#app');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (n, d) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -96,7 +96,7 @@ function login(note) {
   $('#lf').onsubmit = async (e) => { e.preventDefault(); const b = $('button', e.target); b.disabled = true;
     let em; try { em = umail(e.target.e.value); } catch (x) { b.disabled = false; return toast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 1); }
     const r = await sb.auth.signInWithPassword({ email: em, password: e.target.p.value });
-    if (r.error) { b.disabled = false; return toast(/invalid/i.test(r.error.message) ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : msg(r.error), 1); } seen(1); fresh = 1; boot(); };
+    if (r.error) { b.disabled = false; return toast(/invalid/i.test(r.error.message) ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : msg(r.error), 1); } seen(1); fresh = 1; pinAsk = 1; boot(); };
 }
 // แถวภาพให้ Admin กดเลือก k = ชื่อค่าใน settings
 const pics = (k, v, more) => `<div class="fxs" role="group" aria-label="เลือกภาพ">${window.Filler.list.concat(more).map(([q, n]) => `<button data-s="${k}" data-fx="${q}" aria-pressed="${q === (v || 'SHOP')}"><i${q === 'NONE' ? (k === 'login_art' ? ' class="old"' : '') : q === 'AUTO' ? '' : ` style="background-image:url(&quot;${window.Filler.src(q)}&quot;)"`}>${q === 'AUTO' ? ['SEA', 'TROPHY', 'DEVICE', 'PARTY'].map((x) => `<u style="background-image:url(&quot;${window.Filler.src(x)}&quot;)"></u>`).join('') : ''}</i><span>${n}</span></button>`).join('')}</div>`;
@@ -107,7 +107,7 @@ function newPass(first) {
     const r = await sb.auth.updateUser({ password: f.a.value, data: { must_change: false } }); if (r.error) return toast(msg(r.error), 1); toast('เปลี่ยนรหัสผ่านแล้ว'); logEv('PASSWORD'); boot(); };
 }
 // ยืนยันสองชั้น : บัญชีที่เปิดไว้ต้องใส่รหัส 6 หลักจากแอปก่อน ฐานข้อมูลบังคับซ้ำอีกชั้น
-let fresh = 0;
+let fresh = 0, pinAsk = 0;
 const logEv = (a, d) => { sb.rpc('sec_event', args({ p_act: a, p_detail: d })).then(() => {}, () => {}); };
 function mfaForm(F) {
   app.innerHTML = `<div class="wrap" style="max-width:460px"><form class="card" id="mf"><h1>ยืนยันสองชั้น</h1><div class="mute">เปิดแอป Authenticator แล้วใส่รหัส 6 หลัก</div>${F.length > 1 ? `<label class="f">อุปกรณ์<select name="f">${opt(F.map((x) => [x.id, x.friendly_name || 'อุปกรณ์']), F[0].id)}</select></label>` : ''}<label class="f">รหัส 6 หลัก<input name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><button class="b go">ยืนยัน</button><button type="button" class="b" id="mc">ออก</button></form></div>`;
@@ -118,13 +118,16 @@ function mfaForm(F) {
 const LS = 'sp_seen'; let seenT = 0;
 const seen = (force) => { const n = Date.now(); if (!force && n - seenT < 15000) return; seenT = n; try { localStorage.setItem(LS, n); } catch (e) { /* บางเครื่องปิดที่เก็บข้อมูล */ } };
 const idleOut = () => { let t = 0; try { t = +localStorage.getItem(LS); } catch (e) { return false; } return !!(me && me.idle && t && Date.now() - t > me.idle * 6e4); };
-async function idleCheck() { if (!me || !idleOut()) return; await sb.auth.signOut({ scope: 'local' }); me = null; page = 'home'; try { localStorage.removeItem(LS); } catch (e) { /* ข้าม */ } document.querySelectorAll('.shot').forEach((x) => x.remove()); document.body.style.overflow = ''; login('ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน'); }
+// เครื่องที่ตั้ง PIN ไว้ (มือถือ / iPad) : ล็อกหน้าจอแทนการออกจากระบบ กลับมาใส่ PIN แล้วอยู่หน้าเดิม
+const pinLock = (n) => { me = null; seq++; document.querySelectorAll('.shot').forEach((x) => x.remove()); document.body.style.overflow = ''; window.Pin.lock(n); };
+async function idleCheck() { if (!me || !idleOut()) return; if (window.Pin.on()) return pinLock('ไม่ได้ใช้งานนาน ใส่ PIN เพื่อใช้ต่อ'); await sb.auth.signOut({ scope: 'local' }); me = null; page = 'home'; try { localStorage.removeItem(LS); } catch (e) { /* ข้าม */ } document.querySelectorAll('.shot').forEach((x) => x.remove()); document.body.style.overflow = ''; login('ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน'); }
 // ถูกให้ออกจากเครื่องอื่น หรือบัญชีถูกปิดระหว่างใช้งาน : กลับหน้าเข้าระบบทันทีที่รู้
 async function kicked() { if (!me) return false; const z = await sb.rpc('my_access'); if (z.error || z.data) return false; await sb.auth.signOut({ scope: 'local' }); me = null; page = 'home'; document.body.style.overflow = ''; login('อุปกรณ์นี้ถูกให้ออกจากระบบ กรุณาเข้าใหม่'); return true; }
 setInterval(() => { if (me && !document.hidden) kicked().catch(() => {}); }, 120000);
 ['pointerdown', 'keydown', 'scroll'].forEach((k) => document.addEventListener(k, () => { if (me && !idleOut()) seen(); }, { passive: true, capture: true })); setInterval(idleCheck, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
 async function boot() {
   try {
+    await window.Pin.ready; if (window.Pin.locked()) return window.Pin.page();
     const { data: { session } } = await sb.auth.getSession(); if (!session) return login();
     const al = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (al.data && al.data.nextLevel === 'aal2' && al.data.currentLevel !== 'aal2') { const q = await sb.auth.mfa.listFactors(), F = ((q.data || {}).totp || []).filter((x) => x.status === 'verified'); if (F.length) return mfaForm(F); }
     me = ok(await sb.rpc('my_access')); if (!me) { await sb.auth.signOut({ scope: 'local' }); return login('บัญชีนี้ยังไม่ได้รับสิทธิ์ หรือถูกให้ออกจากระบบแล้ว กรุณาเข้าใหม่หรือติดต่อ Admin'); }
@@ -132,7 +135,7 @@ async function boot() {
     if (session.user.user_metadata && session.user.user_metadata.must_change) return newPass(1);
     relook().catch(() => {}); await master(); st.m = st.m || months()[0][0]; if (info.daily && info.daily < st.m) st.m = info.daily.slice(0, 8) + '01';
     if (!months().some((x) => x[0] === st.m)) st.m = months()[0][0];
-    st.p = st.p || (products[0] || {}).id; go(page);
+    st.p = st.p || (products[0] || {}).id; go(page); if (pinAsk) { pinAsk = 0; window.Pin.ask(); }
   } catch (e) { app.innerHTML = `<div class="wrap"><div class="card"><h2>โหลดไม่สำเร็จ</h2><div>${esc(msg(e))}</div><button class="b go" id="rt">ลองใหม่</button></div></div>`; $('#rt').onclick = boot; }
 }
 async function master() {
@@ -871,7 +874,7 @@ async function userPage(m, alive) {
 // ---------- ความปลอดภัย ----------
 const uaT = (u) => { u = u || ''; const o = /iPhone|iPad/.test(u) ? 'iPhone / iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : 'อื่นๆ', b = /Edg\//.test(u) ? 'Edge' : /Line\//.test(u) ? 'LINE' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : ''; return o + (b ? ' · ' + b : ''); };
 const dtm = (t) => new Date(t).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
-const AT = { app_users: 'ผู้ใช้', user_scopes: 'สิทธิ์พื้นที่', branches: 'สาขา', products: 'สินค้า', product_models: 'รุ่นสินค้า', product_pay_types: 'รหัส/แบรนด์สินค้า', non_device_brands: 'ยี่ห้อที่ไม่นับ', targets: 'เป้า', settings: 'ตั้งค่า', staff_types: 'Staff Type', roster: 'รายชื่อพนักงาน', staff_events: 'สถานะพนักงาน', teams_groups: 'กลุ่ม Teams' }, AO = { INSERT: 'เพิ่ม', UPDATE: 'แก้ไข', DELETE: 'ลบ', LOGIN: 'เข้าระบบ', EXPORT: 'Export', PASSWORD: 'เปลี่ยนรหัสผ่าน', MFA_ON: 'เปิดยืนยันสองชั้น', MFA_OFF: 'ปิดยืนยันสองชั้น', MFA_RESET: 'ล้างยืนยันสองชั้น', TEMP_PASSWORD: 'ออกรหัสชั่วคราว', KICK: 'ให้ออกจากระบบ' };
+const AT = { app_users: 'ผู้ใช้', user_scopes: 'สิทธิ์พื้นที่', branches: 'สาขา', products: 'สินค้า', product_models: 'รุ่นสินค้า', product_pay_types: 'รหัส/แบรนด์สินค้า', non_device_brands: 'ยี่ห้อที่ไม่นับ', targets: 'เป้า', settings: 'ตั้งค่า', staff_types: 'Staff Type', roster: 'รายชื่อพนักงาน', staff_events: 'สถานะพนักงาน', teams_groups: 'กลุ่ม Teams' }, AO = { INSERT: 'เพิ่ม', UPDATE: 'แก้ไข', DELETE: 'ลบ', LOGIN: 'เข้าระบบ', EXPORT: 'Export', PASSWORD: 'เปลี่ยนรหัสผ่าน', PIN_SET: 'ตั้ง PIN เข้าแอป', PIN_LOCK: 'ใส่ PIN ผิดครบ 5 ครั้ง', MFA_ON: 'เปิดยืนยันสองชั้น', MFA_OFF: 'ปิดยืนยันสองชั้น', MFA_RESET: 'ล้างยืนยันสองชั้น', TEMP_PASSWORD: 'ออกรหัสชั่วคราว', KICK: 'ให้ออกจากระบบ' };
 async function secPage(m, alive) {
   const adm = me.role === 'ADMIN', [fa, O, A, S] = await Promise.all([sb.auth.mfa.listFactors(), adm ? sb.rpc('sec_overview') : null, adm ? sb.from('audit_log').select('*').order('id', { ascending: false }).limit(200) : null, adm ? sb.from('settings').select('key,value').in('key', ['idle_admin', 'idle_user', 'watermark', 'filler', 'login_art', 'login_lay', 'app_icon', 'nav_style']) : null]); if (!alive()) return;
   const F = ((fa.data || {}).totp || []).filter((x) => x.status === 'verified'), Q = O ? ok(O) : null, L = A ? ok(A) : [], V = S ? Object.fromEntries(ok(S).map((x) => [x.key, x.value])) : {}, hr = [['30', '30 นาที'], ['60', '1 ชั่วโมง'], ['120', '2 ชั่วโมง'], ['480', '8 ชั่วโมง'], ['720', '12 ชั่วโมง'], ['1440', '1 วัน'], ['10080', '7 วัน']];
@@ -899,5 +902,6 @@ async function secPage(m, alive) {
   $$('[data-sx]', m).forEach((b) => b.onclick = () => twice(b, 'กดอีกครั้ง', async () => { ok(await sb.rpc('sec_kick', { p_session: b.dataset.sx })); again(); }, 'ให้ออกแล้ว'));
   $$('[data-mr]', m).forEach((b) => b.onclick = () => twice(b, 'กดอีกครั้งเพื่อล้าง', async () => { ok(await sb.rpc('sec_reset_mfa', { p_email: b.dataset.mr })); again(); }, 'ล้างแล้ว ผู้ใช้ต้องเข้าระบบใหม่'));
 }
+window.Pin.init({ sb, app, $, esc, msg, toast, wmark, dress: () => { dress(); hello(); relook().catch(() => {}); }, login, live: () => !!me, lock: () => pinLock(), name: () => (me && (me.name || uname(me.email))) || '', unlocked: () => { seen(1); boot(); }, out: async (n) => { await sb.auth.signOut({ scope: 'local' }); me = null; page = 'home'; login(n); } });
 boot();
 })();
