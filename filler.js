@@ -142,5 +142,8 @@ function fit(){
 }
 const soon=()=>{if(!busy)busy=requestAnimationFrame(fit);};
 new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});addEventListener('resize',soon);document.addEventListener('toggle',soon,true);
-window.Filler={list:ART.map((x)=>[x[0],x[1]]),src,set:(k)=>{mode=k==='AUTO'||k==='NONE'||ART.some((x)=>x[0]===k)?k:'SHOP';soon();}};
+// หน้า Login : สีฟ้าด้านบนของแต่ละภาพ และสีตัวหนังสือที่อ่านออก
+const SKY={SHOP:['#f3fae3'],DEVICE:['#1c3012',1],CITY:['#e2f4f1'],NIGHT:['#0e2418',1],SEA:['#cdeff0'],TEAM:['#f1f9df'],TROPHY:['#c9ec7f'],PARTY:['#12240c',1]};
+const look=(k)=>{if(k==='NONE')return null;const q=k==='AUTO'?ART[today()%ART.length][0]:SKY[k]?k:'SHOP';return {src:src(q),bg:SKY[q][0],fg:SKY[q][1]?'#fff':'#1c3012'};};
+window.Filler={look,list:ART.map((x)=>[x[0],x[1]]),src,set:(k)=>{mode=k==='AUTO'||k==='NONE'||ART.some((x)=>x[0]===k)?k:'SHOP';soon();}};
 })();
