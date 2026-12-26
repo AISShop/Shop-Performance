@@ -9,6 +9,7 @@ const fit = () => H.classList.toggle('dock', mq.matches); fit(); mq.addEventList
 const set = (k) => { H.dataset.dock = L.some((x) => x[0] === k) ? k : 'WHITE'; };
 // อ่านเมนูจาก nav : ชื่อ ไอคอน และตัวเลขเตือน
 const read = (b) => { const i = $('.bdg', b), n = i && !i.hidden ? i.textContent.trim() : ''; return { b, k: b.dataset.go || b.dataset.acc, ic: ($('.ic', b) || {}).outerHTML || '', t: [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim(), n, on: b.getAttribute('aria-current') === 'page' }; };
+const art = (k, i) => (window.Shell && window.Shell.on && window.AppArt.get(k)) || i;
 const items = () => $$('nav [data-go]').map(read), em = (n) => n ? `<em>${n}</em>` : '';
 let last = null;
 function sheet(on) {
@@ -18,7 +19,7 @@ function sheet(on) {
 const run = (b) => { sheet(false); b.click(); };
 function fill() {
   const R = items().filter((x) => !MAIN.includes(x.k)), A = $$('nav [data-acc]').map(read);
-  $('#dkg').innerHTML = `<h2>เมนูทั้งหมด</h2><div class="dkg">${R.map((x) => `<button data-i="${x.k}"${x.on ? ' aria-current="page"' : ''}>${x.ic}<span>${x.t.replace('/', ' / ')}</span>${em(x.n)}</button>`).join('')}${window.Pin.can ? `<button data-pin>${PN}<span>${window.Pin.on() ? 'เปลี่ยน PIN' : 'ตั้ง PIN'}</span></button>` : ''}</div><div class="dkf"><button data-re>${RE}รีเฟรช</button>${A.map((x) => `<button data-i="${x.k}">${x.ic}${x.t}</button>`).join('')}</div>`;
+  $('#dkg').innerHTML = `<h2>เมนูทั้งหมด</h2><div class="dkg">${R.map((x) => `<button data-i="${x.k}"${x.on ? ' aria-current="page"' : ''}>${art(x.k, x.ic)}<span>${x.t.replace('/', ' / ')}</span>${em(x.n)}</button>`).join('')}${window.Pin.can ? `<button data-pin>${art('pin', PN)}<span>${window.Pin.on() ? 'เปลี่ยน PIN' : 'ตั้ง PIN'}</span></button>` : ''}</div><div class="dkf"><button data-re>${art('re', RE)}รีเฟรช</button>${A.map((x) => `<button data-i="${x.k}">${art(x.k, x.ic)}${x.t}</button>`).join('')}</div>`;
   $$('[data-i]', $('#dkg')).forEach((e) => { const x = R.concat(A).find((y) => y.k === e.dataset.i); e.onclick = () => run(x.b); }); $('[data-re]', $('#dkg')).onclick = () => { window.Pin.hand(); location.reload(); }; const p = $('[data-pin]', $('#dkg')); if (p) p.onclick = () => { sheet(false); window.Pin.menu(); };
 }
 function badge() { const m = $('#dk [data-dk=more]'); if (!m) return; const n = items().filter((x) => !MAIN.includes(x.k)).reduce((a, x) => a + (parseInt(x.n, 10) || 0), 0), o = $('em', m); if (o) o.remove(); if (n) m.insertAdjacentHTML('beforeend', em(n > 99 ? '99+' : n)); if ($('#dks.on')) fill(); }
