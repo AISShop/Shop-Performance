@@ -66,7 +66,7 @@ const A = {
   series: ['s', phone(8, 16, 18, 36, K, M) + phone(38, 16, 18, 36, K, M) + phone(22, 10, 20, 44, D, S)], cable: ['g', l('M16 48V34a8 8 0 018-8h16a8 8 0 008-8v-4', K, 4.600) + r(11, 44, 10, 12, 3, D) + r(43, 7, 10, 12, 3, O)]
 };
 A.login = A.home; A.files = A.load; A.month = A.cal;
-const get = (k) => { const z = A[k]; return z ? `<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${BG[z[0]]}"/>${z[1]}</svg>` : ''; };
+const get = (k) => { const z = A[k]; return z ? `<svg class="sic" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${BG[z[0]]}"/>${z[1]}</svg>` : ''; };
 // Area ที่เพิ่มทีหลังและยังไม่มีภาพ = หมุดแผนที่ · Product ใหม่ = กล่องสินค้า
 window.AppArt = { get, has: (k) => !!A[k], area: (a) => get(A['a' + a] ? 'a' + a : a ? 'area' : 'all'), prod: (k) => get(A[k] ? k : 'product'), keys: Object.keys(A) };
 })();

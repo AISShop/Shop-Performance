@@ -95,7 +95,7 @@ function dash(m, h) {
   const a = top(m, h, { back: 1, act: 1, sub: txt($('.mute', h)) }); if (PG) strip(m, a, PG, (b) => Art.prod(b.dataset.p));
   $$('.tabs[aria-label=Area]', m).forEach((x) => x.classList.add('axx')); const lc = $('#lc', m); if (lc) lc.closest('.row').classList.add('axx');
   if (v && !v.parentNode.classList.contains('axg')) { const p = v.parentNode; p.classList.add('axg'); const c = press(p); if (c) requestAnimationFrame(() => p.scrollLeft = c.offsetLeft - p.clientWidth / 2 + c.offsetWidth / 2); } if (s) s.parentNode.classList.add('axg'); const t = $('.total > .row', m); if (t) t.classList.add('axx'); const re = $('.rc .re', m); if (re) re.classList.add('axx');
-  if (load && !$('.sk', m)) m.append(sk()); const tn = $('.total .name', m); if (tn && !$('.art', tn)) { const n = aNo(txt(tn).replace(/^รวม /, '')); tn.prepend(el(n ? Art.area(n) : /^ผลงานของ/.test(txt(tn)) ? Art.get('person') : /ทั่วประเทศ| Area|พื้นที่/.test(txt(tn)) ? Art.area('') : Art.get('branch'))); }
+  if (load && !$('.axsk', m)) m.append(sk()); const tn = $('.total .name', m); if (tn && !$('.sic', tn)) { const n = aNo(txt(tn).replace(/^รวม /, '')); tn.prepend(el(n ? Art.area(n) : /^ผลงานของ/.test(txt(tn)) ? Art.get('person') : /ทั่วประเทศ| Area|พื้นที่/.test(txt(tn)) ? Art.area('') : Art.get('branch'))); }
   $$('.ah h2, .card[data-k] .name, details.loc .ln > b', m).forEach((x) => { if (x.ax) return; x.ax = 1; const n = aNo(txt(x)), i = n ? Art.area(n) : x.closest('details') ? Art.get('branch') : v && press(v.parentNode) && press(v.parentNode).dataset.g === 'BRANCH' ? Art.get('branch') : ''; if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
   if (PG && !load && !$('.axnv', m)) { const L = $$('button', PG), i = idx(), f = (j, q) => L[j] ? `<button type="button" data-tn="${j}">${q ? '' : BK}${Art.prod(L[j].dataset.p)}<span>${esc(txt(L[j]))}</span>${q ? NX : ''}</button>` : '<i></i>', n = el(`<div class="axnv">${f(i - 1)}${f(i + 1, 1)}</div>`); $$('[data-tn]', n).forEach((b) => b.onclick = () => turn(+b.dataset.tn)); m.append(n); }
 }
@@ -125,13 +125,13 @@ function brRows(m) {
     const a = Q[0].selectedOptions[0], s = Q[1].selectedOptions[0], sig = [I.value, a && a.text, s && s.text].join('|'); if (tr.sig === sig) return; tr.sig = sig; $('i', tr.ax).innerHTML = Q[0].value ? Art.area(Q[0].value) : Art.get('branch'); $('b', tr.ax).textContent = I.value; $('small', tr.ax).textContent = code + ' · ' + (a ? a.text : '–'); const e = $('em', tr.ax); e.textContent = s ? s.text : ''; e.classList.toggle('mute', !s || s.text !== 'เปิด');
   });
 }
-const sk = () => el('<div class="sk"><i style="height:50px"></i><i style="height:270px"></i><i style="height:200px"></i></div>');
+const sk = () => el('<div class="axsk"><i style="height:50px"></i><i style="height:270px"></i><i style="height:200px"></i></div>');
 // ใช้กับทุกหน้า : ไอคอนหัวข้อ ปุ่ม แท็บ และตัวเลือก
 function common(m) {
   $$('.arow', m).forEach((x) => { if (x.ax) return; x.ax = 1; const t = txt($('b', x)); x.prepend(el(aNo(t) ? Art.area(aNo(t)) : Art.get(pg === 'user' ? 'user' : pg === 'teams' ? 'teams' : 'branch'))); x.classList.add('axar'); });
-  $$('h2', m).forEach((x) => { if (x.ax || $('.art', x)) return; x.ax = 1; const i = hArt(txt(x)); if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
-  $$('summary > b', m).forEach((x) => { if (x.ax || $('.art', x)) return; x.ax = 1; const i = hArt(txt(x)) || (pg === 'user' ? Art.get('user') : pg === 'teams' ? Art.get('teams') : ''); if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
-  $$('.b', m).forEach((x) => { if (x.ax || x.tagName === 'SELECT' || $('.ic,.art', x)) return; x.ax = 1; const t = txt(x); if (x.matches('.tabs .b, .seg .b')) { const z = TI.find((y) => y[0].test(t)); if (z) { x.prepend(el(Art.get(z[1]))); x.classList.add('axti'); } return; } const z = BI.find((y) => y[0].test(t)); if (z) { x.prepend(el(svg(z[1]))); x.classList.add('axbi'); } });
+  $$('h2', m).forEach((x) => { if (x.ax || $('.sic', x)) return; x.ax = 1; const i = hArt(txt(x)); if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
+  $$('summary > b', m).forEach((x) => { if (x.ax || $('.sic', x)) return; x.ax = 1; const i = hArt(txt(x)) || (pg === 'user' ? Art.get('user') : pg === 'teams' ? Art.get('teams') : ''); if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
+  $$('.b', m).forEach((x) => { if (x.ax || x.tagName === 'SELECT' || $('.ic,.sic', x)) return; x.ax = 1; const t = txt(x); if (x.matches('.tabs .b, .seg .b')) { const z = TI.find((y) => y[0].test(t)); if (z) { x.prepend(el(Art.get(z[1]))); x.classList.add('axti'); } return; } const z = BI.find((y) => y[0].test(t)); if (z) { x.prepend(el(svg(z[1]))); x.classList.add('axbi'); } });
   $$('.rt button', m).forEach((x) => { if (x.ax) return; x.ax = 1; const z = TI.find((y) => y[0].test(txt(x))); if (z) { x.prepend(el(Art.get(z[1]))); x.classList.add('axti'); } });
   const d = $('.drop', m); if (d && !d.ax) { d.ax = 1; const f = d.firstChild; if (/ลากไฟล์/.test(txt(d)) || $('#fi')) { d.prepend(el(Art.get('up'))); $$('b', d).forEach((b) => { if (/ลากไฟล์/.test(b.textContent)) b.textContent = 'แตะเพื่อเลือกไฟล์'; }); void f; } }
   $$('select', m).forEach((s) => { if (s.id === 'mo' && s.closest('header') || s.id === 'ha' || s.id === 'lc' && pg === 'dash' || s.closest('table,.ppf,.bulk')) return; const f = s.closest('.f,label'); sel(s, (f ? [...f.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(' ').trim() : '') || s.getAttribute('aria-label') || 'เลือก'); });
@@ -141,7 +141,7 @@ function dress() {
   if (k !== pg) { how = drill ? 'ax-in' : how || 'ax-fd'; if (!drill && k !== 'dash') hold = 0; if (drill) hold = 1; pg = k; key = ''; m.classList.remove('axsr'); scrollTo(0, 0); } drill = false;
   const w = $(':scope > .wait', m); if (w && !$('header', m)) { w.replaceWith(el('<div class="ahd axl0"></div>'), sk()); return; } if (w) w.replaceWith(sk());
   const h = $(':scope > header', m); if (h) { ({ home, dash, person, report }[k] || other)(m, h); common(m); } else common(m);
-  const pr = PG && press(PG), z = [k, pr && pr.dataset.p, txt($('.aht b', m)), $('#pu', m) && $('#pu', m).value].join('|'), full = !$('.sk', m); m.classList.remove('axw');
+  const pr = PG && press(PG), z = [k, pr && pr.dataset.p, txt($('.aht b', m)), $('#pu', m) && $('#pu', m).value].join('|'), full = !$('.axsk', m); m.classList.remove('axw');
   if (z !== key && h && (full || how)) { if (full) key = z; if (how) { const c = how; m.classList.remove('ax-in', 'ax-out', 'ax-fd'); void m.offsetWidth; m.classList.add(c); setTimeout(() => m.classList.remove(c), 340); if (full) how = ''; } } if (full) how = ''; arm();
 }
 const ob = new MutationObserver(() => { dress(); ob.takeRecords(); });
