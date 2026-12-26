@@ -121,3 +121,5 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 @media(max-width:480px){.s2b{gap:14px}.s2b .donut.mx.bg{width:90px;height:90px}}
 #wm{position:fixed;inset:0;z-index:4;pointer-events:none;background-repeat:repeat;background-position:50% 0}
 form[data-e] .f{max-width:100%;min-width:0}form[data-e] .f select{max-width:100%}
+.card.fx{padding:0;min-height:0;background-size:cover;background-position:50% 50%;pointer-events:none}
+.fxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.fxs button{border:3px solid transparent;border-radius:16px;padding:5px;background:#f3f7ec;font:inherit;color:var(--ink);cursor:pointer;display:grid;gap:5px;text-align:center}.fxs button[aria-pressed=true]{border-color:#5fae00;background:#e3f5c4;font-weight:700}.fxs i{display:grid;grid-template-columns:1fr 1fr;gap:3px;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#fff center/cover}.fxs u{background:center/cover}
