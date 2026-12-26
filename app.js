@@ -461,16 +461,19 @@ async function load(m, alive) {
   $('#rw').onsubmit = (e) => { e.preventDefault(); const f = e.target, t = $('#rwt'), bt = e.submitter || $('button', f); act(bt, async () => { try { t.textContent = await exportRaw(bt.value, f.a.value, f.b.value, f.area.value, !!f.t.value, (x) => { t.textContent = x + '…'; }); } catch (x) { t.textContent = ''; throw x; } }, 'ดาวน์โหลดแล้ว'); };
   const dz = $('#dz'); $('#fi').onchange = (e) => send([...e.target.files]); dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on'); dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('on'); send([...e.dataTransfer.files]); };
 }
+let sending = false;   // กำลังอัปโหลด : กันส่งซ้อน และเตือนก่อนปิดหน้า
+addEventListener('beforeunload', (e) => { if (sending) { e.preventDefault(); e.returnValue = ''; } });
 async function send(files) {
-  if (!files.length) return; const up = $('#up'), ls = []; $('#fi').disabled = true; const draw = () => up.innerHTML = `<div class="card">${ls.map((x) => `<div>${esc(x[0])} · <b class="${x[2]}">${esc(x[1])}</b></div>`).join('')}</div>`; let good = 0;
-  try { await script('vendor/fflate.js'); } catch (e) { return toast(msg(e), 1); }
-  for (const f of files) { const l = [noA(f.name), 'กำลังอ่าน…', 'mute']; ls.push(l); draw();
+  if (!files.length || sending) return; const ls = files.map((f) => [noA(f.name), 'รอคิว', 'mute']); $('#fi').disabled = true; let good = 0, no = 0; const draw = () => { const up = $('#up'); if (up) up.innerHTML = `<div class="card"><b>เลือกไว้ ${nf(files.length)} ไฟล์ · เสร็จ ${nf(no)}${no < files.length ? ' · อย่าเพิ่งปิดหน้านี้' : ''}</b>${ls.map((x) => `<div>${esc(x[0])} · <b class="${x[2]}">${esc(x[1])}</b></div>`).join('')}</div>`; };
+  try { await script('vendor/fflate.js'); } catch (e) { $('#fi').disabled = false; return toast(msg(e), 1); }
+  sending = true; draw();
+  for (const [i, f] of files.entries()) { const l = ls[i]; l[1] = 'กำลังอ่าน…'; draw(); await new Promise((q) => setTimeout(q, 30));
     try { if (f.size > 120e6) throw new Error('ไฟล์ใหญ่เกิน 120 MB'); for (const p of window.AISParser.read(f.name, new Uint8Array(await f.arrayBuffer()))) {
       const id = ok(await sb.rpc('import_begin', { p_kind: p.kind, p_region: p.region, p_date: p.date, p_file: p.name, p_md5: null })); let n = 0;
       for (const c of chunk(p.rows, 1000)) { ok(await sb.rpc('import_rows', { p_batch: id, p_rows: c })); n += c.length; l[1] = `ส่งแล้ว ${nf(n)} / ${nf(p.rows.length)}`; draw(); }
       const r = ok(await sb.rpc('import_commit', { p_batch: id, p_expected: p.rows.length })); if (r.status === 'OK') { l[1] = `สำเร็จ ${nf(r.rows)} แถว`; l[2] = 'ok'; good++; } else { l[1] = r.message; l[2] = 'bad'; } } }
-    catch (e) { l[1] = msg(e); l[2] = 'bad'; } draw(); }
-  await master(); badge(); const h = up.innerHTML; if (page === 'load') { await run(++seq, load); if ($('#up')) $('#up').innerHTML = h; } toast(`นำเข้าสำเร็จ ${good} ไฟล์`, good < 1);
+    catch (e) { l[1] = e && e.name === 'NotReadableError' ? 'เปิดไฟล์จากเครื่องไม่ได้ ดาวน์โหลดไฟล์ลงเครื่องก่อนแล้วเลือกใหม่' : msg(e); l[2] = 'bad'; } no++; draw(); }
+  sending = false; await master(); badge(); const h = $('#up') ? $('#up').innerHTML : ''; if (page === 'load') { await run(++seq, load); if ($('#up')) $('#up').innerHTML = h; } toast(`นำเข้าสำเร็จ ${good} ไฟล์${files.length > no || good < files.length ? ` จาก ${files.length}` : ''}`, good < files.length);
 }
 
 // ---------- สาขา ----------
