@@ -160,3 +160,29 @@ form[data-e] .f{max-width:100%;min-width:0}form[data-e] .f select{max-width:100%
 
 /* ตัวเลือกไอคอนแอป */
 .fxs.aic{grid-template-columns:repeat(3,minmax(0,150px))}.aic img{display:block;width:88px;max-width:100%;height:auto;margin:4px auto 6px;border-radius:20px}.aic button{text-align:center}
+
+/* ---------- แถบเมนูด้านล่าง (มือถือ / แท็บเล็ต) ---------- */
+#dk,#dks{display:none}
+html.dock{--sb:env(safe-area-inset-bottom,0px);--dk:calc(66px + max(6px,var(--sb) - 8px))}html.dock[data-dock=DARK]{--dk:calc(84px + max(6px,var(--sb) - 8px))}
+html.dock body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+html.dock input:not([type=checkbox]):not([type=radio]),html.dock select,html.dock textarea{font-size:16px}
+html.dock nav,html.dock #dim,html.dock #mn{display:none!important}
+html.dock .wrap{padding-top:0}html.dock .wrap:has(>#dk){padding-bottom:calc(var(--dk) + 20px)}
+html.dock .mb{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;margin:0 calc(-1*clamp(12px,2.6vw,32px));padding:calc(6px + env(safe-area-inset-top,0px)) clamp(16px,2.6vw,32px) 6px;min-height:52px;background:var(--ink);color:#fff}html.dock .mb b{font-size:17px}html.dock .mb span{margin-left:auto;color:#cfe0c0;font-size:14px;white-space:nowrap}
+html.dock #dk{display:flex;position:fixed;z-index:7;left:0;right:0;bottom:0;padding:7px max(4px,env(safe-area-inset-right,0px)) max(6px,calc(var(--sb) - 8px)) max(4px,env(safe-area-inset-left,0px));background:#fff;border-top:1px solid #dbe6cd;box-shadow:0 -6px 20px #1b331214}
+#dk button{flex:1 1 0;min-width:0;border:0;background:none;display:grid;justify-items:center;align-content:start;gap:2px;min-height:52px;padding:0 2px;font-size:11.5px;font-weight:600;color:#5b6d4e;position:relative;white-space:nowrap;-webkit-tap-highlight-color:transparent}#dk .ic{display:block;width:25px;height:25px;stroke-width:1.9}#dk button>span{display:grid;padding:3px 16px;border-radius:99px;transition:background .15s}#dk button:active>span{background:#e3f0d2}
+#dk [aria-current]{color:var(--ink)}#dk [aria-current]>span{background:var(--lime)}
+#dk em,.dkg em{position:absolute;background:var(--bad);color:#fff;font-style:normal;font-weight:600;border-radius:99px;text-align:center}#dk em{top:-1px;left:calc(50% + 5px);font-size:10px;line-height:16px;min-width:16px;padding:0 4px}
+html.dock[data-dock=DARK] #dk{left:14px;right:14px;bottom:max(12px,calc(var(--sb) - 6px));background:var(--ink);border:0;border-radius:28px;padding:10px 8px 6px;box-shadow:0 10px 30px #1b331266}html[data-dock=DARK] #dk button{color:#c3d6b3}html[data-dock=DARK] #dk [aria-current]{color:#b6f03c}html[data-dock=DARK] #dk [aria-current]>span,html[data-dock=DARK] #dk button:active>span{background:#2f4f22}
+@media(min-width:700px){html.dock #dk,html.dock[data-dock=DARK] #dk{left:50%;right:auto;width:580px;transform:translateX(-50%);bottom:max(14px,var(--sb));border-radius:28px;padding:9px 10px 6px}html.dock #dk{border:1px solid #dbe6cd;box-shadow:0 12px 34px #1b331240}html.dock[data-dock=DARK] #dk{border:0}html.dock{--dk:92px}}
+html.dock #dks{display:block;position:fixed;inset:0;z-index:6;visibility:hidden;transition:visibility .22s}html.dock #dks.on{visibility:visible}#dkb{position:absolute;inset:0;background:#13240d8c;opacity:0;transition:opacity .22s}#dks.on #dkb{opacity:1}
+.dkp{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:#f3f8ea;border-radius:26px 26px 0 0;padding:10px 16px calc(var(--dk) + 18px);transform:translateY(102%);transition:transform .24s ease-out}#dks.on .dkp{transform:none}.dkp>i{display:block;width:42px;height:5px;border-radius:5px;background:#b9cda4;margin:0 auto 12px}.dkp h2{font-size:18px;margin:0 0 12px}
+.dkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.dkg button,.dkf button{border:0;background:#fff;color:var(--ink);font-weight:600}.dkg button{position:relative;border-radius:18px;padding:14px 6px 11px;display:grid;justify-items:center;align-content:center;gap:7px;font-size:13.5px;line-height:1.25;min-height:86px}.dkg .ic{display:block;width:26px;height:26px;color:var(--ok)}.dkg [aria-current]{background:#e3f5c4;box-shadow:inset 0 0 0 2px #8fd400}.dkg em{top:8px;right:calc(50% - 34px);font-size:11px;line-height:18px;min-width:18px;padding:0 5px}
+.dkf{display:flex;gap:8px;margin-top:12px}.dkf button{flex:1 1 0;min-height:48px;border-radius:14px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;white-space:nowrap}.dkf .ic{display:block;width:19px;height:19px}
+@media(min-width:700px){.dkp{left:50%;right:auto;width:620px;margin-left:-310px}.dkg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+html.dock #toast,html.dock #nw{bottom:calc(var(--dk) + 14px)}html.dock .bulk{bottom:calc(var(--dk) + 8px)}
+@media(max-width:800px){html.dock .ros select{max-width:min(136px,33vw);padding:0 0 0 7px;font-size:16px;letter-spacing:-.3px}html.dock .ros .b.s{padding-left:9px;padding-right:9px}html.dock .ros th,html.dock .ros td{padding-left:3px;padding-right:3px}}
+html.dock #m{max-width:100%;min-width:0}html.dock #m .f{min-width:0;max-width:100%}html.dock #m .f>select{max-width:100%}html.dock body{overflow-x:clip}
+@media(prefers-reduced-motion:reduce){#dks,#dkb,.dkp{transition:none!important}}
+/* ตัวเลือกแบบแถบเมนู */
+.fxs.dkc{grid-template-columns:repeat(2,minmax(0,240px))}.dkc i{position:relative;display:block!important;aspect-ratio:16/8!important;background:linear-gradient(#e9f3dc,#dbe9c8)!important}.dkc i u{position:absolute;display:flex;justify-content:space-around;align-items:center;left:0;right:0;bottom:0;height:32%;background:#fff;text-decoration:none}.dkc i.DARK u{left:6%;right:6%;bottom:9%;border-radius:99px;background:#1b3312}.dkc u s{width:9px;height:9px;border-radius:3px;background:#9bb285}.dkc u s:first-child{background:#8fd400;width:22px;border-radius:9px}
