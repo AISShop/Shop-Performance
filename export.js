@@ -31,5 +31,5 @@ async function build(file, sheets) {
   if (window.Watermark && !sheets.some((s) => s.plain)) window.Watermark.excel(wb);   // แม่แบบสำหรับกรอกไม่ใส่
   const b = await wb.xlsx.writeBuffer(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-window.AISExport = { build };
+window.ShopExport = { build };
 })();

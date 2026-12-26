@@ -1,6 +1,6 @@
 -- รันต่อจาก 16 : จัดการ์ด Teams ให้พอดีมือถือ โดนัทเล็กข้างตัวเลข ตารางไม่เกิน 4 คอลัมน์ Tablet / Quick Pay ไม่มีโดนัท
 create or replace function app.tm_short(p text) returns text language sql immutable set search_path='' as $$
-  select trim(regexp_replace(regexp_replace(regexp_replace(p,'(^|[^A-Za-z])AIS\s+','\1'),'^\s*(Shop\s+|ช็อป\s*)','','i'),'\mCentral\s+','','i')) $$;
+  select trim(regexp_replace(regexp_replace(p,'^\s*(Shop\s+|ช็อป\s*)','','i'),'\mCentral\s+','','i')) $$;
 create or replace function app.tm_cell(items jsonb) returns jsonb language sql immutable set search_path='' as $$ select jsonb_build_object('type','TableCell','items',items) $$;
 -- โดนัท 84px + ข้อความด้านขวา
 create or replace function app.tm_row(data jsonb,lines jsonb) returns jsonb language sql immutable set search_path='' as $$
@@ -60,7 +60,7 @@ begin
         when money then jsonb_build_array(app.tm_c(app.tm_n(e.amount),algn||'{"weight":"Bolder"}'))||case when hastg then jsonb_build_array(app.tm_c(coalesce(app.tm_p(e.pct),'–'),algn||case when e.pct is null then '{}'::jsonb else jsonb_build_object('color',case when e.pct>=pace then 'Good' when e.pct>=pace*.85 then 'Warning' else 'Attention' end) end)) else jsonb_build_array(app.tm_c(app.tm_n(e.den),algn)) end
         else jsonb_build_array(app.tm_c(app.tm_n(e.den),algn||'{"weight":"Bolder"}'),app.tm_c(app.tm_p(e.den/t.den),algn)) end
       ||case when care and hasold then jsonb_build_array(case when coalesce(e.old,0)<=0 then app.tm_c('–',algn) else app.tm_c(case when e.v>=e.old then '▲' else '▼' end||app.tm_p(abs(e.v/e.old-1)),algn||jsonb_build_object('color',case when e.v>=e.old then 'Good' else 'Attention' end)) end) else '[]'::jsonb end) order by e.i)
-  into rowsj from (select i,case when dup>0 and g='BRANCH' then regexp_replace(q->>'full_nm','^\s*(AIS\s+)?(Shop\s+|ช็อป\s*)','','i') else q->>'nm' end nm,(q->>'num')::numeric num,(q->>'den')::numeric den,(q->>'amount')::numeric amount,(q->>'pct')::numeric pct,(q->>'target')::numeric target,(q->>'v')::numeric v,(q->>'yr')::numeric yr,(q->>'old')::numeric old from jsonb_array_elements(rs) with ordinality z(q,i)) e;
+  into rowsj from (select i,case when dup>0 and g='BRANCH' then regexp_replace(q->>'full_nm','^\s*(Shop\s+|ช็อป\s*)','','i') else q->>'nm' end nm,(q->>'num')::numeric num,(q->>'den')::numeric den,(q->>'amount')::numeric amount,(q->>'pct')::numeric pct,(q->>'target')::numeric target,(q->>'v')::numeric v,(q->>'yr')::numeric yr,(q->>'old')::numeric old from jsonb_array_elements(rs) with ordinality z(q,i)) e;
 
   select count(*) into lack from unnest(app.tm_regions(p_card)) u(fr),generate_series(greatest(m1,(select value::date from public.settings where key='import_from')),p_date,interval '1 day') d where not exists(select 1 from public.import_log l where l.kind='DAILY' and l.status='OK' and l.file_region=u.fr and l.file_date=d::date);
   body:=jsonb_build_array(jsonb_build_object('type','Container','style','good','bleed',true,'items',jsonb_build_array(

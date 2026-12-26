@@ -1,7 +1,7 @@
 (function () {
 'use strict';
 if (window.top !== window.self) { document.documentElement.textContent = ''; return; }   // กันเว็บอื่นนำหน้านี้ไปครอบหลอกให้กด
-const C = window.AIS_CONFIG, 
+const C = window.SHOP_CONFIG, 
   // เน็ตสะดุดหรือเซิร์ฟเวอร์ไม่ว่าง : ลองซ้ำเองเฉพาะการอ่านข้อมูล การบันทึกไม่ลองซ้ำ
   READ = /\/rpc\/(report|report_models|report_month|report_month_den|report_days|data_info|my_access|unmapped_models|export_lines|staff_activity|staff_list|staff_alerts|staff_home|care_unpriced|sec_overview|storage_info)(\?|$)/,
   steady = async (u, o = {}) => { const url = String(u.url || u), rd = !o.method || o.method === 'GET' || o.method === 'HEAD' || READ.test(url); for (let i = 0; ; i++) { try { const r = await fetch(u, o); if (!rd || i >= 2 || ![408, 429, 500, 502, 503, 504, 520, 522, 524].includes(r.status)) return r; } catch (e) { if (!rd || i >= 2) throw e; } await new Promise((q) => setTimeout(q, 600 * (i + 1) ** 2)); } },
@@ -401,7 +401,7 @@ const cell = (p, k, v) => v == null ? '–' : k === 'pct' || k === 'share' || (k
 function script(src) { return new Promise((a, b) => { if ($(`script[src="${src}"]`)) return a(); const s = document.createElement('script'); s.src = src; s.onload = a; s.onerror = () => b(new Error('โหลดส่วนประกอบไม่สำเร็จ')); document.head.append(s); }); }
 const scopeT = () => [me.role === 'ADMIN' ? 'ทั่วประเทศ' : me.self ? 'เฉพาะยอดของ ' + me.self : 'พื้นที่ตามสิทธิ์: ' + (areas().map(areaT).join(', ') || '–'), st.a && 'กรอง ' + areaT(st.a), st.l && 'กรองสาขา ' + st.l].filter(Boolean).join(' · ');
 const lines = (a, b, x) => [`ช่วงวันที่ ${dt(a)} ถึง ${dt(b)}`, `ขอบเขต ${scopeT()}`].concat(x || [], `จัดทำโดย ${myN()} · ${dt(today())} ${new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })} น.`);
-async function saveBook(name, sheets) { await script('vendor/exceljs.js'); await window.AISExport.build(name, sheets); logEv('EXPORT', name); }
+async function saveBook(name, sheets) { await script('vendor/exceljs.js'); await window.ShopExport.build(name, sheets); logEv('EXPORT', name); }
 const used = (r) => +r.den || +r.num || +r.amount || +r.paid || r.ro;
 async function exportProduct(p, from, to) {
   const c = COLS(p), ss = ser(p.id), q = { p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_from: from, p_to: to }, [y, k] = P(from), same = from.slice(0, 7) === to.slice(0, 7) && from.slice(8) === '01', pr = { from, to, dim: dim(y, k) };
@@ -505,7 +505,7 @@ async function send(files) {
   try { await script('vendor/fflate.js'); } catch (e) { $('#fi').disabled = false; return toast(msg(e), 1); }
   sending = true; draw();
   for (const [i, f] of files.entries()) { const l = ls[i]; l[1] = 'กำลังอ่าน…'; draw(); await new Promise((q) => setTimeout(q, 30));
-    try { if (f.size > 120e6) throw new Error('ไฟล์ใหญ่เกิน 120 MB'); for (const p of window.AISParser.read(f.name, new Uint8Array(await f.arrayBuffer()))) {
+    try { if (f.size > 120e6) throw new Error('ไฟล์ใหญ่เกิน 120 MB'); for (const p of window.ShopParser.read(f.name, new Uint8Array(await f.arrayBuffer()))) {
       const id = ok(await sb.rpc('import_begin', { p_kind: p.kind, p_region: p.region, p_date: p.date, p_file: p.name, p_md5: null })); let n = 0;
       for (const c of chunk(p.rows, 1000)) { ok(await sb.rpc('import_rows', { p_batch: id, p_rows: c })); n += c.length; l[1] = `ส่งแล้ว ${nf(n)} / ${nf(p.rows.length)}`; draw(); }
       const r = ok(await sb.rpc('import_commit', { p_batch: id, p_expected: p.rows.length })); if (r.status === 'OK') { l[1] = `สำเร็จ ${nf(r.rows)} แถว`; l[2] = 'ok'; good++; } else { l[1] = r.message; l[2] = 'bad'; } } }
@@ -555,7 +555,7 @@ async function branchPage(m) {
   <div class="tw"><table class="brt"><thead><tr><th>รหัส</th><th>ชื่อ</th><th>Area</th><th>สถานะ</th><th></th></tr></thead><tbody>${L.map((b) => `<tr data-c="${esc(b.code)}"><td>${esc(b.code)}</td><td><input name="name" value="${esc(b.name)}" aria-label="ชื่อ ${esc(b.code)}"></td><td><select name="area" aria-label="Area ${esc(b.code)}">${areaOpt(b.area)}</select></td><td><select name="status" aria-label="สถานะ ${esc(b.code)}">${opt(BS, b.status)}</select></td><td><button class="b s go">บันทึก</button></td></tr>`).join('')}</tbody></table><div class="mute" id="b0" hidden style="padding:14px 8px">ไม่พบสาขา</div></div>
   <form class="card" id="nb"><h2>เพิ่มสาขา</h2><div class="row"><input name="code" placeholder="รหัสสาขา" aria-label="รหัสสาขา" required pattern="[0-9]+" size="9"><input name="name" placeholder="ชื่อสาขา" aria-label="ชื่อสาขา" required><select name="area" aria-label="Area">${areaOpt(/^[-!]?$/.test(bp.a) ? '' : bp.a)}</select><button class="b go">เพิ่ม</button></div></form>
   <div class="card"><h2>อัปเดต Area ด้วยไฟล์</h2><div class="mute">ย้ายหลายสาขาพร้อมกัน · คอลัมน์ Area, Code, Location · ระบบจับ Area จาก Code · สาขาที่ไม่อยู่ในไฟล์จะไม่ถูกแก้ · ช่องว่าง = ใช้ค่าเดิม</div><div class="row"><button class="b" id="at">ดาวน์โหลด Template</button><label class="b go" style="display:inline-flex;align-items:center;cursor:pointer">อัปโหลดไฟล์<input id="af" type="file" accept=".xlsx,.csv" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div><div id="ap"></div></div><dialog id="ed" class="ed"></dialog>`;
-  const rows = $$('tr[data-c]', m), br = (r) => branches.find((b) => b.code === r.dataset.c), val = (r) => { const g = (n) => $(`[name=${n}]`, r).value; return { name: g('name').trim(), area: g('area') || null, status: g('status') }; };
+  const rows = $$('tr[data-c]', m), br = (r) => branches.find((b) => b.code === r.dataset.c), val = (r) => { const g = (n) => $(`[name=${n}]`, r).value; return { name: noA(g('name')), area: g('area') || null, status: g('status') }; };
   const dirty = (r) => { const b = br(r), v = val(r), d = v.name !== b.name || v.area !== (b.area || null) || v.status !== b.status; $('button', r).disabled = !d; r.classList.toggle('chg', d); };
   const show = (mid) => {
     const n = {}; branches.forEach((b) => { n[tabOf(b)] = (n[tabOf(b)] || 0) + 1; }); const T = [['', 'ทั้งหมด', branches.length]].concat(areas().filter((a) => n[a]).map((a) => [a, areaT(a), n[a]]), n['-'] ? [['-', areaT('-'), n['-']]] : [], n['!'] ? [['!', 'ปิด / ไม่นับ', n['!']]] : []);

@@ -61,7 +61,7 @@ begin
   if care then select q.num into yr from public.report(p_product,m1,p_date,'ALL','YEAR',p_area=>ar) q; end if;
   tot:=case when isp then t.num when money then t.amount else t.den end; tg:=case when isp then t.target else t.target end;
   select jsonb_agg(to_jsonb(z) order by z.k desc nulls last,z.v desc),bool_or(z.old>0),bool_or(z.target is not null),count(*),case when bool_and(z.target is not null) then tg end into rs,hasold,hastg,n,tg from (
-    select case when g='AREA' then a.label else regexp_replace(regexp_replace(a.label,'(^|[^A-Za-z])AIS\s+','\1'),'^\s*(Shop\s+|ช็อป\s*)','','i') end nm,a.num,a.den,a.amount,a.pct,a.target,
+    select case when g='AREA' then a.label else regexp_replace(a.label,'^\s*(Shop\s+|ช็อป\s*)','','i') end nm,a.num,a.den,a.amount,a.pct,a.target,
       case when isp then a.num when money then a.amount else a.den end v,case when isp then a.num/nullif(a.den,0) when bool_and(a.target is not null) over() then a.pct else case when money then a.amount else a.den end end k,b.num yr,
       case when isp then c.num when money then c.amount else c.den end old
     from public.report(p_product,m1,p_date,g,p_area=>ar) a left join public.report(p_product,m1,p_date,g,'YEAR',p_area=>ar) b on care and b.key=a.key left join public.report(p_product,o1,o2,g,p_area=>ar) c on c.key=a.key

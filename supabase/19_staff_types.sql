@@ -1,4 +1,4 @@
--- รันต่อจาก 18 : Link Up วัดเป็นจำนวนชิ้น, รายชื่อพนักงานมี PIN ID และ Staff Type (AIS Pro Apple / AIS Pro Samsung / Staff เพิ่มได้)
+-- รันต่อจาก 18 : Link Up วัดเป็นจำนวนชิ้น, รายชื่อพนักงานมี PIN ID และ Staff Type (Pro Apple / Pro Samsung / Staff เพิ่มได้)
 begin;
 update public.products set target_unit='UNIT' where id='LINKUP';
 do $$ declare d text:=pg_get_functiondef('app.teams_card(text,text,date,boolean)'::regprocedure); r text[]; begin
@@ -12,7 +12,7 @@ do $$ declare d text:=pg_get_functiondef('app.teams_card(text,text,date,boolean)
   end loop; execute d; end $$;
 
 create table public.staff_types(code text primary key check(code ~ '^[A-Z0-9_]{2,30}$'),name text not null unique check(trim(name)<>''),show_tag boolean not null default true,sort int not null default 100);
-insert into public.staff_types values('APPLE','AIS Pro Apple',true,1),('SAMSUNG','AIS Pro Samsung',true,2),('STAFF','Staff',false,3);
+insert into public.staff_types values('APPLE','Pro Apple',true,1),('SAMSUNG','Pro Samsung',true,2),('STAFF','Staff',false,3);
 alter table public.staff_types enable row level security;
 revoke all on public.staff_types from public,anon,authenticated;
 grant select,insert,update,delete on public.staff_types to authenticated;

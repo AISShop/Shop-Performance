@@ -62,7 +62,7 @@ begin
       select x.nm,x.full_nm,x.num,x.den,x.amount,x.pct,x.target,case when isp then x.num/nullif(x.den,0) when tg is not null then x.pct when money and not norev then x.amount else x.den end k
       from jsonb_to_recordset(rs) x(nm text,full_nm text,num numeric,den numeric,amount numeric,pct numeric,target numeric)) q) e
     cross join lateral (select case when tg is null then 1 when isp then coalesce(e.k,0)/e.target else coalesce(e.k,0)/pace end r) c
-    cross join lateral jsonb_array_elements(app.tm_bar(e.i||'. '||case when dup>0 and g='BRANCH' then regexp_replace(e.full_nm,'^\s*(AIS\s+)?(Shop\s+|ช็อป\s*)','','i') else e.nm end,
+    cross join lateral jsonb_array_elements(app.tm_bar(e.i||'. '||case when dup>0 and g='BRANCH' then regexp_replace(e.full_nm,'^\s*(Shop\s+|ช็อป\s*)','','i') else e.nm end,
       case when isp then coalesce(app.tm_a(e.k,rt),'–') when tg is not null then app.tm_p(e.k) when money and not norev then app.tm_n(e.k) else app.tm_n(e.k)||case when norev then ' เครื่อง' else '' end end,
       case when tg is null then 'Accent' when c.r>=1 then 'Good' when c.r>=.85 then 'Warning' else 'Attention' end,
       100*case when tg is null then coalesce(e.k,0)/nullif(mx,0) when isp then coalesce(e.k,0)/e.target else coalesce(e.k,0) end)) with ordinality b(v,o);

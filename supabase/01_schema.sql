@@ -1,4 +1,4 @@
--- AIS Shop Performance : ตาราง สิทธิ์ และสูตรคำนวณ
+-- Shop Performance : ตาราง สิทธิ์ และสูตรคำนวณ
 -- รันใน Supabase SQL Editor ครั้งเดียว บนโปรเจกต์ใหม่ที่ว่างเท่านั้น
 begin;
 create schema app;                      -- ไม่เปิดให้เรียกจากภายนอก
