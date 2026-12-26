@@ -32,7 +32,7 @@ async function all(mk) { let o = [], i = 0, d; do { d = ok(await mk().range(i, i
 const args = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
 // จำผลที่ดึงแล้วไว้ในหน่วยความจำ ล้างเมื่อมีไฟล์ใหม่หรือมีการบันทึก
 let memo = new Map();
-const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 200) m.delete(m.keys().next().value); } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
+const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 400) m.delete(m.keys().next().value); } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
 const rep = async (o) => keep('r' + JSON.stringify(args(o)), () => repGet(o));
 // ไม่มีสิทธิ์เห็นจำนวน Device : เซิร์ฟเวอร์ไม่ส่งตัวเลขมา (den เก็บแค่ลำดับ ใช้เรียง) หน้าจอแสดง XXX
 const hidD = (x) => x.band == null ? x : { ...x, hid: 1, den: x.band ? x.ord : 0 }, dn = (x) => x.hid ? 'XXX' : nf(x.den);
@@ -345,9 +345,16 @@ async function home(m, alive) {
   if ($('#cp')) $('#cp').onclick = (e) => shot(e.target, () => window.ShopCapture.open({ title: 'ภาพรวม · ' + where, sub: `สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`, cards: L.map((p, i) => snap(...H(p, i))), note: SNOTE, file: `Summary_${pr.to}.png` }));
   $('#mo').onchange = (e) => { st.m = e.target.value; again(); }; if ($('#xa')) $('#xa').onclick = (e) => act(e.target, () => { st.a = st.ha; st.l = ''; return exportAll({ p_area: st.ha }); }, 'ดาวน์โหลดแล้ว'); if ($('#ha')) $('#ha').onchange = (e) => { st.ha = e.target.value; again(); };
   $$('[data-k]', m).forEach((b) => b.onclick = () => { Object.assign(st, { p: b.dataset.k, s: '', g: st.ha ? 'BRANCH' : 'AREA', a: st.ha, l: '' }); if (areas().length < 2) st.g = 'BRANCH'; go('dash'); });
-  if (me.role === 'ADMIN') { const [mi, un, pm, al, cu] = await Promise.all([fileCheck(st.m), unmapped(pr), all(() => sb.from('product_models').select('product_id,model').order('product_id').order('model')), alerts().catch(() => []), all(() => sb.rpc('care_unpriced', { p_month: st.m }).order('promotion')).catch(() => [])]); if (!alive()) return;
+  if (me.role === 'ADMIN') { const [mi, un, pm, al, cu] = await Promise.all([fileCheck(st.m), unmapped(pr), all(() => sb.from('product_models').select('product_id,model').order('product_id').order('model')), alerts().catch(() => []), keep('cu' + st.m, () => all(() => sb.rpc('care_unpriced', { p_month: st.m }).order('promotion'))).catch(() => [])]); if (!alive()) return;
     const li = [], na = live().filter((b) => !b.area).length; if (na) li.push(['branch', `สาขาที่ยังไม่ระบุ Area ${na} แห่ง`]); if (al.length) li.push(['staff', `พนักงานที่ต้องตรวจสอบสถานะ ${nf(al.length)} คน`]); if (cu.length) li.push(['', `Care Plus: อ่านค่าแพ็กจากชื่อโปรโมชันไม่ได้ ${nf(cu.reduce((x, y) => x + +y.n, 0))} รายการ เช่น "${cu[0].promotion}" ยอด Rev จะต่ำกว่าจริง`]); if (mi.miss) li.push(['load', `ไฟล์ Daily ขาด ${mi.miss} จาก ${mi.need} ไฟล์`]); L.filter(hasModels).forEach((p) => { const k = similar(pm.filter((x) => x.product_id === p.id), un); if (k.length) li.push(['product', `${p.name}: มีรุ่นที่อาจต้องเพิ่ม ${k.length} รุ่น`, p.id]); });
     if (li.length) { $('#todo').innerHTML = `<div class="card"><h2>รอคุณจัดการ</h2>${li.map(([k, t, i]) => `<div class="row sp"><span>${esc(t)}</span>${k ? `<button class="b s dark" data-t="${k}" data-i="${esc(i || '')}">เปิดดู</button>` : ''}</div>`).join('')}</div>`; $$('[data-t]').forEach((b) => b.onclick = () => { if (b.dataset.i) st.p = b.dataset.i; if (b.dataset.t === 'load') st.lt = 'chk'; if (b.dataset.t === 'staff') st.sp = 'chk'; go(b.dataset.t); }); } }
+}
+
+// ข้อมูลทั้งหมดของหน้า Dashboard หนึ่ง Product (จำไว้ใน memo) : แอปมือถือใช้ตัวเดียวกันโหลด Product ข้างเคียงรอไว้ให้ปัดได้ทันที
+const dashGet = (p, o) => { const w = period(p), sum = (g) => rep({ p_product: p.id, p_series: o.s, p_area: o.a, p_location: o.l, p_group: g, p_from: w.from, p_to: w.to }); return Promise.all([pull(p, o), pull(p, { ...o, g: 'ALL' }), o.g === 'AREA' ? [] : sum('AREA'), o.g !== 'BRANCH' ? sum('BRANCH') : [], isB(p) ? models({ p_product: p.id, p_area: o.a, p_location: o.l, p_from: w.from, p_to: w.to }) : []]); };
+let warmT; function warm(L, p) {
+  clearTimeout(warmT); if (!window.Shell.on) return; const i = L.indexOf(p), id = seq, o = { ...st, s: '' };
+  warmT = setTimeout(async () => { for (const j of [i + 1, i - 1, i + 2]) { const q = L[j]; if (!q) continue; if (id !== seq || document.hidden) return; const w = period(q); try { await (o.g === 'RANK' ? rep({ p_product: q.id, p_series: '', p_area: o.a, p_location: o.l, p_from: w.from, p_to: w.to, p_group: o.rk }) : dashGet(q, o)); } catch (e) { return; } } }, 150);
 }
 
 async function dash(m, alive) {
@@ -365,7 +372,7 @@ async function dash(m, alive) {
     $('#mo').onchange = (e) => { st.m = e.target.value; again(); }; $('#lc').onchange = (e) => { st.l = e.target.value; if (st.l && me.see_person) { if (st.g === 'RANK') st.rk = 'STAFF'; else st.g = 'STAFF'; } again(); }; };
   if (!quiet) { m.innerHTML = head('กำลังโหลด…'); wire(); }
   if (st.g === 'RANK') {
-    if (st.rk === 'STAFF' && !me.see_person) st.rk = 'BRANCH'; const pr = period(p), g = st.rk, q = { p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_from: pr.from, p_to: pr.to }, l = await rep({ ...q, p_group: g }); const NZ = g === 'STAFF' ? await noSale(l, st.a, st.l, pr.to) : []; if (!alive()) return; share(l, { den: l.reduce((x, y) => x + +y.den, 0) });
+    if (st.rk === 'STAFF' && !me.see_person) st.rk = 'BRANCH'; const pr = period(p), g = st.rk, q = { p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_from: pr.from, p_to: pr.to }, l = await rep({ ...q, p_group: g }); warm(L, p); const NZ = g === 'STAFF' ? await noSale(l, st.a, st.l, pr.to) : []; if (!alive()) return; share(l, { den: l.reduce((x, y) => x + +y.den, 0) });
     const O = rkOpts(p, l), G = g === 'AREA' ? [] : [['BRANCH', 'สาขา']].concat(me.see_person ? [['STAFF', 'พนักงาน']] : []), go = g === 'AREA' || (g === 'BRANCH' && me.see_person), k = O.some((x) => x[0] === st.rs) ? st.rs : rkKey(p, l); let lim = 100;
     m.innerHTML = head(`สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`) + `<div class="rc">${G.length > 1 ? `<div class="row"><span class="mute">จัดอันดับ</span>${seg(G, g, 'rg')}</div>` : ''}<div class="row"><span class="mute">เรียงตาม</span>${seg(O, k, 'rs')}</div><span class="row re">${l.filter(used).length > 1 ? '<button class="b" id="cp">Capture</button>' : ''}${me.can_export ? `<button class="b go" id="ex">Export ${esc(p.name)}</button>` : ''}</span></div><div id="rl" class="sec"></div>`; wire();
     const draw = () => { $('#rl').innerHTML = rkTable(p, l, g, k, pr, bn, go, lim) + (NZ.length ? `<div class="card">${nzBox(p, NZ, st.l ? null : (x) => bn(x.location_code))}</div>` : ''); if ($('#rm')) $('#rm').onclick = () => { lim += 300; draw(); }; $$('tr[data-rk]', m).forEach((b) => b.onclick = () => { Object.assign(st, g === 'AREA' ? { a: b.dataset.rk, l: '', rk: 'BRANCH' } : { l: b.dataset.rk, rk: 'STAFF' }); again(); scrollTo(0, 0); }); }; draw();
@@ -374,8 +381,7 @@ async function dash(m, alive) {
     if ($('#ex')) $('#ex').onclick = (e) => act(e.target, () => exportProduct(p, pr.from, pr.to), 'ดาวน์โหลดแล้ว'); return;
   }
   // หัวกลุ่ม : ยอดราย Area (มุมมองสาขาและพนักงาน) และรายสาขา (มุมมองพนักงาน)
-  const w0 = period(p), sum = (g) => rep({ p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_group: g, p_from: w0.from, p_to: w0.to });
-  const [d, t, gA, gB, hot] = await Promise.all([pull(p, st), pull(p, { ...st, g: 'ALL' }), st.g === 'AREA' ? [] : sum('AREA'), st.g !== 'BRANCH' ? sum('BRANCH') : [], isB(p) ? models({ p_product: p.id, p_area: st.a, p_location: st.l, p_from: w0.from, p_to: w0.to }) : []]); if (!alive()) return;
+  const [d, t, gA, gB, hot] = await dashGet(p, st); if (!alive()) return; warm(L, p);
   const T = t.cur[0] || { num: 0, den: 0, amount: 0, paid: 0, pct: null, target: null }; [gA, gB].forEach((l) => share(l, T));
   const TM = isCare(p) ? mixOf(T, t.y.ALL) : null, V = (r) => calc(p, r, null, d.pr).val, rows = d.cur.filter((r) => +r.den || +r.num || +r.amount), rk = {}; ranked(p, rows, st.g, rkKey(p, rows)).forEach((x, i) => rk[x.key] = i + 1); const rkO = (x) => rk[x.key] || 1e9; rows.sort((x, y) => byArea(x, y) || rkO(x) - rkO(y) || +y.den - +x.den);
   const base = st.l ? 'สาขา' : st.a ? areaT(st.a) : me.role === 'ADMIN' ? 'ทั่วประเทศ' : 'พื้นที่', w = view(p, T, t.old.ALL, t.pr, { all: 1 }), [tu, ts] = spark(p, t.a.ALL || {}, t.b.ALL || {}, t.pr, t.da.ALL, t.db.ALL);
@@ -587,7 +593,7 @@ async function branchPage(m) {
 async function act(b, f, t) { if (!/ดาวน์โหลด/.test(t || '')) memo = new Map(); b.disabled = true; try { await f(); if (!/ดาวน์โหลด/.test(t || '')) memo = new Map(); toast(t || 'บันทึกแล้ว'); } catch (e) { toast(/duplicate/i.test(e.message) ? 'มีรายการนี้อยู่แล้ว' : msg(e), 1); } b.disabled = false; }
 
 // ---------- สินค้า ----------
-const unmapped = async (pr) => { const [u, b] = await Promise.all([all(() => sb.rpc('unmapped_models', { p_from: pr.from, p_to: pr.to }).order('model')), sb.from('non_device_brands').select('brand')]), x = new Set(ok(b).map((q) => q.brand)); return u.filter((q) => !x.has(q.brand)).sort((a, c) => c.units - a.units); };
+const unmapped = async (pr) => { const [u, b] = await Promise.all([keep('um' + pr.from + pr.to, () => all(() => sb.rpc('unmapped_models', { p_from: pr.from, p_to: pr.to }).order('model'))), sb.from('non_device_brands').select('brand')]), x = new Set(ok(b).map((q) => q.brand)); return u.filter((q) => !x.has(q.brand)).sort((a, c) => c.units - a.units); };
 // รุ่นที่ชื่อขึ้นต้นเหมือนรุ่นใน Product นั้น (มือถืออื่นไม่แสดง เพราะ Care Plus และ Finance จับทุก Device อยู่แล้ว)
 const lead = (x) => (x.match(/^[A-Z]+/i) || [''])[0].toUpperCase(), similar = (mo, un) => { const s = new Set(mo.map((x) => lead(x.model)).filter(Boolean)); return un.filter((x) => s.has(lead(x.model)) && !/^IP1[0-6]/.test(x.model)); };
 async function rebuild() { for (const [a] of months().slice(0, 4).reverse()) { const [y, k] = P(a); ok(await sb.rpc('rebuild', { p_from: a, p_to: iso(y, k, dim(y, k)) })); } }

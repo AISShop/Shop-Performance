@@ -69,7 +69,7 @@ function top(m, h, o) {
   if ($('.axb', n)) $('.axb', n).onclick = goBack; if ($('.axp', n)) $('.axp', n).onclick = () => where(m); if ($('.axi', n)) $('.axi', n).onclick = () => { const L = acts(m); list('บันทึกหรือส่งต่อ', L.map((x) => ({ t: x.t, i: x.i, off: x.b.disabled })), (i) => L[i].b.click()); };
   h.classList.add('axx'); const c = $('.axc'); if (c) { $('b', c).textContent = t; $('.axb', c).hidden = !o.back; } return n;
 }
-document.body.insertAdjacentHTML('beforeend', `<div class="axc"><button type="button" class="axb" aria-label="ย้อนกลับ">${BK}</button><b></b></div>`); $('.axc .axb').onclick = () => goBack(); $('.axc b').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+document.body.insertAdjacentHTML('beforeend', `<div class="axst" aria-hidden="true"></div><div class="axc"><button type="button" class="axb" aria-label="ย้อนกลับ">${BK}</button><b></b></div>`); $('.axc .axb').onclick = () => goBack(); $('.axc b').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 
 // ---------- แต่ละหน้า ----------
 const hr = () => { const n = new Date().getHours(); return n < 5 ? 'สวัสดี' : n < 12 ? 'สวัสดีตอนเช้า' : n < 13 ? 'สวัสดีตอนเที่ยง' : n < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนค่ำ'; };
@@ -83,21 +83,32 @@ function home(m, h) {
   if (U.length) { const s = el(`<section class="card axl hur"><h2 class="axv">${Art.get('help')}ต้องเร่งก่อน</h2></section>`); U.forEach((x) => s.append(go(el(`<button type="button" class="axn">${Art.prod(x.id)}<span><b>${esc(x.n)}</b><small>${esc(x.lack ? 'ขาดอีก ' + x.lack : x.pt)}</small></span><em class="${x.k}">${esc(x.v)}</em>${NX}</button>`), x))); e.after(s); e = s; }
   if (M[1]) e.after(el(`<p class="mute axf0">${esc(M.slice(1).join(' · '))}</p>`));
 }
+let lastS = null;
 function strip(m, a, g, wh) {
   g.classList.add('axx'); let s = $('.stp', a); const L = $$('button', g); if (!s) { s = el('<div class="stp"></div>'); L.forEach((b, i) => { const n = el(`<button type="button">${wh(b)}<span>${esc(txt(b))}</span></button>`); n.onclick = () => turn(i); s.append(n); }); a.append(s); }
-  const i = L.indexOf(press(g)); [...s.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); const c = s.children[i]; if (c) s.scrollLeft = c.offsetLeft - s.clientWidth / 2 + c.offsetWidth / 2; return i;
+  const i = L.indexOf(press(g)); if (s.i === i) return i; s.i = i; [...s.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); const c = s.children[i]; if (c) { const to = c.offsetLeft - s.clientWidth / 2 + c.offsetWidth / 2; if (lastS == null) s.scrollLeft = to; else { s.scrollLeft = lastS; s.scrollTo({ left: to, behavior: 'smooth' }); } lastS = s.scrollLeft; s.addEventListener('scroll', () => { lastS = s.scrollLeft; }, { passive: true }); } return i;
 }
-// ไป Product ถัดไป : เลื่อนเนื้อหาออก แล้วกดปุ่มเดิมของหน้านั้น
-let PG = null; const idx = () => PG ? $$('button', PG).indexOf(press(PG)) : -1;
-function turn(i) { const L = PG ? $$('button', PG) : [], c = idx(); if (!L[i] || i === c) return; const m = $('#m'); how = i > c ? 'ax-in' : 'ax-out'; m.classList.add(i > c ? 'ax-l' : 'ax-r'); setTimeout(() => { m.classList.remove('ax-l', 'ax-r'); m.style.removeProperty('--dx'); L[i].click(); scrollTo(0, 0); }, 130); }
+// ไป Product ข้างเคียง : แผ่นรอของ Product ถัดไปเลื่อนตามนิ้วคู่กับหน้าปัจจุบัน แล้วเปลี่ยนเป็นข้อมูลจริงเมื่อพร้อม (ปกติโหลดรอไว้แล้ว)
+let PG = null, gh = null, turning = false, ghT; const idx = () => PG ? $$('button', PG).indexOf(press(PG)) : -1, bodyOf = () => $('#m > .axbd');
+function ghost(i) {
+  const m = $('#m'), a = $('.ahd', m), b = $$('button', PG)[i]; if (!b) return null; if (gh && gh.i === i) return gh; dropG();
+  gh = el(`<div class="axgh"><div class="card total"><div class="name">${Art.prod(b.dataset.p)}<span>${esc(txt(b))}</span></div><i></i></div><div class="axsk"><i style="height:210px"></i></div></div>`); gh.i = i; gh.style.top = Math.max(a.offsetHeight + 2, scrollY + 66) + 'px'; m.append(gh); return gh;
+}
+const dropG = () => { clearTimeout(ghT); if (gh) gh.remove(); gh = null; }, slide = (e, x, t) => { if (!e) return; e.style.transition = t ? `transform ${t}ms cubic-bezier(.2,.75,.25,1)` : 'none'; e.style.transform = x ? `translate3d(${x}px,0,0)` : ''; };
+function turn(i) {
+  const L = PG ? $$('button', PG) : [], c = idx(), m = $('#m'); if (turning || !L[i] || i === c) return; turning = true; const W = innerWidth, d = i > c ? 1 : -1, g = ghost(i), b = bodyOf(); if (!g.style.transform) { slide(g, d * W); void g.offsetWidth; }
+  slide(b, -d * W, 220); g.style.transition = 'transform 220ms cubic-bezier(.2,.75,.25,1)'; g.style.transform = 'translate3d(0,0,0)'; const s = $('.stp', m); if (s) [...s.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); how = 'none';
+  setTimeout(() => { turning = false; if (pg !== 'dash' || !L[i].isConnected) return dropG(); scrollTo(0, 0); if (g) g.style.top = $('.ahd', m).offsetHeight + 2 + 'px'; ghT = setTimeout(dropG, 15000); if (g) g.go = 1; L[i].click(); }, 225);
+}
 function dash(m, h) {
   const g = $('[data-p]', m), v = $('[data-g]', m), s = $('[data-s]', m), load = !$('.total,.rc,#rl,.card', m); PG = g ? g.parentNode : null;
   const a = top(m, h, { back: 1, act: 1, sub: txt($('.mute', h)) }); if (PG) strip(m, a, PG, (b) => Art.prod(b.dataset.p));
   $$('.tabs[aria-label=Area]', m).forEach((x) => x.classList.add('axx')); const lc = $('#lc', m); if (lc) lc.closest('.row').classList.add('axx');
   if (v && !v.parentNode.classList.contains('axg')) { const p = v.parentNode; p.classList.add('axg'); const c = press(p); if (c) requestAnimationFrame(() => p.scrollLeft = c.offsetLeft - p.clientWidth / 2 + c.offsetWidth / 2); } if (s) s.parentNode.classList.add('axg'); const t = $('.total > .row', m); if (t) t.classList.add('axx'); const re = $('.rc .re', m); if (re) re.classList.add('axx');
-  if (load && !$('.axsk', m)) m.append(sk()); const tn = $('.total .name', m); if (tn && !$('.sic', tn)) { const n = aNo(txt(tn).replace(/^รวม /, '')); tn.prepend(el(n ? Art.area(n) : /^ผลงานของ/.test(txt(tn)) ? Art.get('person') : /ทั่วประเทศ| Area|พื้นที่/.test(txt(tn)) ? Art.area('') : Art.get('branch'))); }
+  if (load && !$('.axsk', m)) m.append(sk()); if (gh && gh.go) { if (load) { if (!gh.isConnected) m.append(gh); } else { dropG(); m.classList.add('ax-sw'); setTimeout(() => m.classList.remove('ax-sw'), 200); } } const tn = $('.total .name', m); if (tn && !$('.sic', tn)) { const n = aNo(txt(tn).replace(/^รวม /, '')); tn.prepend(el(n ? Art.area(n) : /^ผลงานของ/.test(txt(tn)) ? Art.get('person') : /ทั่วประเทศ| Area|พื้นที่/.test(txt(tn)) ? Art.area('') : Art.get('branch'))); }
   $$('.ah h2, .card[data-k] .name, details.loc .ln > b', m).forEach((x) => { if (x.ax) return; x.ax = 1; const n = aNo(txt(x)), i = n ? Art.area(n) : x.closest('details') ? Art.get('branch') : v && press(v.parentNode) && press(v.parentNode).dataset.g === 'BRANCH' ? Art.get('branch') : ''; if (i) { x.prepend(el(i)); x.classList.add('axv'); } });
   if (PG && !load && !$('.axnv', m)) { const L = $$('button', PG), i = idx(), f = (j, q) => L[j] ? `<button type="button" data-tn="${j}">${q ? '' : BK}${Art.prod(L[j].dataset.p)}<span>${esc(txt(L[j]))}</span>${q ? NX : ''}</button>` : '<i></i>', n = el(`<div class="axnv">${f(i - 1)}${f(i + 1, 1)}</div>`); $$('[data-tn]', n).forEach((b) => b.onclick = () => turn(+b.dataset.tn)); m.append(n); }
+  let bd = bodyOf(); if (!bd) { bd = el('<div class="axbd"></div>'); m.append(bd); } [...m.children].forEach((x) => { if (x !== bd && !x.matches('.ahd,header,.axgh')) bd.append(x); }); if (gh && gh.go && load) bd.classList.add('axhd'); else bd.classList.remove('axhd');
 }
 function person(m, h) {
   const f = $('.ppf', m), q = $('#pq', m), pl = $('#pl', m), pu = $('#pu', m), T = $('.tabs[aria-label=Area]', m), a1 = T && press(T), A = a1 ? a1.dataset.ar : '', step = pu && pu.value ? 3 : pl && pl.value ? 2 : A || !T ? 1 : 0;
@@ -138,11 +149,11 @@ function common(m) {
 }
 function dress() {
   const m = $('#m'), n = $('nav [aria-current]'); if (!m || !n) { H.classList.remove('axin'); return; } H.classList.add('axin'); const k = n.dataset.go;
-  if (k !== pg) { how = drill ? 'ax-in' : how || 'ax-fd'; if (!drill && k !== 'dash') hold = 0; if (drill) hold = 1; pg = k; key = ''; m.classList.remove('axsr'); scrollTo(0, 0); } drill = false;
+  if (k !== pg) { how = drill ? 'ax-in' : how || 'ax-fd'; if (!drill && k !== 'dash') hold = 0; if (drill) hold = 1; pg = k; key = ''; dropG(); lastS = null; m.classList.remove('axsr'); scrollTo(0, 0); } drill = false;
   const w = $(':scope > .wait', m); if (w && !$('header', m)) { w.replaceWith(el('<div class="ahd axl0"></div>'), sk()); return; } if (w) w.replaceWith(sk());
   const h = $(':scope > header', m); if (h) { ({ home, dash, person, report }[k] || other)(m, h); common(m); } else common(m);
   const pr = PG && press(PG), z = [k, pr && pr.dataset.p, txt($('.aht b', m)), $('#pu', m) && $('#pu', m).value].join('|'), full = !$('.axsk', m); m.classList.remove('axw');
-  if (z !== key && h && (full || how)) { if (full) key = z; if (how) { const c = how; m.classList.remove('ax-in', 'ax-out', 'ax-fd'); void m.offsetWidth; m.classList.add(c); setTimeout(() => m.classList.remove(c), 340); if (full) how = ''; } } if (full) how = ''; arm();
+  if (z !== key && h && (full || how)) { if (full) key = z; if (how && how !== 'none') { const c = how; m.classList.remove('ax-in', 'ax-out', 'ax-fd'); void m.offsetWidth; m.classList.add(c); setTimeout(() => m.classList.remove(c), 340); if (full) how = ''; } } if (full) how = ''; arm();
 }
 const ob = new MutationObserver(() => { dress(); ob.takeRecords(); });
 const start = () => { ob.observe($('#app'), { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] }); dress(); ob.takeRecords(); };
@@ -159,16 +170,18 @@ let armed = false; const arm = () => { if (canBack() && !armed) { armed = true; 
 addEventListener('popstate', () => { armed = false; if (canBack()) { goBack(); setTimeout(arm, 60); } });
 
 // ---------- ปัดซ้ายขวาเปลี่ยน Product · ดึงลงเพื่อรีเฟรช ----------
-let X = 0, Y = 0, md = '', dx = 0, d = 0; const R = $('#axr'), out = '.stp,.axg,.seg,.tabs,.tw,.axf,#axs,#dks,#dk,#pinw,input,select,textarea';
-addEventListener('touchstart', (e) => { md = ''; dx = d = 0; if (e.touches.length > 1 || !$('#m') || e.target.closest('#axs,#dks,#dk,#pinw,.shot,dialog')) { md = 'no'; return; } X = e.touches[0].clientX; Y = e.touches[0].clientY; if (X < 22) md = 'no'; }, { passive: true });
+let X = 0, Y = 0, T0 = 0, edge = false, md = '', dx = 0, d = 0; const R = $('#axr'), out = '.stp,.axg,.seg,.tabs,.tw,.axf,#axs,#dks,#dk,#pinw,input,select,textarea';
+// แตะบนแถบที่เลื่อนข้างได้เองอยู่แล้ว ไม่นับเป็นการเปลี่ยน Product
+const stuck = (t) => { const x = t.closest(out); return x && !(x.matches('.axg,.seg,.tabs,.tw') && x.scrollWidth <= x.clientWidth + 2); };
+addEventListener('touchstart', (e) => { md = ''; dx = d = 0; if (e.touches.length > 1 || !$('#m') || e.target.closest('#axs,#dks,#dk,#pinw,.shot,dialog')) { md = 'no'; return; } T0 = Date.now(); X = e.touches[0].clientX; Y = e.touches[0].clientY; if (X < 22) md = 'no'; }, { passive: true });
 addEventListener('touchmove', (e) => {
   if (md === 'no') return; const x = e.touches[0].clientX - X, y = e.touches[0].clientY - Y, m = $('#m'); if (!m) return;
-  if (!md) { if (Math.abs(x) > 12 && Math.abs(x) > 1.500 * Math.abs(y)) md = pg === 'dash' && PG && !e.target.closest(out) ? 'x' : 'no'; else if (y > 8 && scrollY <= 0) md = 'y'; else if (Math.abs(y) > 8) md = 'no'; }
-  if (md === 'x') { const n = $$('button', PG).length, i = idx(); dx = (i === 0 && x > 0) || (i === n - 1 && x < 0) ? x * .250 : x; m.classList.add('axdg'); m.style.setProperty('--dx', dx + 'px'); }
+  if (!md) { if (Math.abs(x) > 12 && Math.abs(x) > 1.500 * Math.abs(y)) md = pg === 'dash' && PG && !turning && bodyOf() && !$('.axgh') && !stuck(e.target) ? 'x' : 'no'; else if (y > 8 && scrollY <= 0) md = 'y'; else if (Math.abs(y) > 8) md = 'no'; }
+  if (md === 'x') { const n = $$('button', PG).length, i = idx(); edge = (i === 0 && x > 0) || (i === n - 1 && x < 0); dx = edge ? x * .250 : x; const g = edge ? null : ghost(x < 0 ? i + 1 : i - 1); if (edge) dropG(); slide(bodyOf(), dx); if (g) slide(g, dx + (x < 0 ? innerWidth : -innerWidth)); }
   if (md === 'y') { d = Math.min(92, y * .450); if (d > 4) { R.style.opacity = Math.min(1, d / 50); R.style.transform = `translateY(${d - 30}px) rotate(${d * 3}deg)`; } }
 }, { passive: true });
 const up = () => {
-  const m = $('#m'); if (md === 'x' && m) { m.classList.remove('axdg'); const i = idx(), j = dx < -60 ? i + 1 : dx > 60 ? i - 1 : i; if (j !== i && $$('button', PG)[j]) turn(j); else { m.classList.add('axsp'); m.style.setProperty('--dx', '0px'); setTimeout(() => { m.classList.remove('axsp'); m.style.removeProperty('--dx'); }, 200); } }
+  const m = $('#m'); if (md === 'x' && m) { const i = idx(), v = dx / Math.max(1, Date.now() - T0), j = edge ? i : dx < -70 || (v < -.450 && dx < -25) ? i + 1 : dx > 70 || (v > .450 && dx > 25) ? i - 1 : i; if (j !== i && $$('button', PG)[j]) turn(j); else { const g = gh; slide(bodyOf(), 0, 180); if (g) slide(g, dx < 0 ? innerWidth : -innerWidth, 180); setTimeout(() => { if (!turning && gh === g) dropG(); const b = bodyOf(); if (b && !turning) b.style.transition = ''; }, 190); } }
   if (md === 'y') { if (d > 55) { R.classList.add('go'); R.style.transform = 'translateY(26px)'; const n = $('#nw'); if (n) n.click(); setTimeout(() => { R.classList.remove('go'); R.style.opacity = 0; R.style.transform = ''; }, 1100); } else { R.style.opacity = 0; R.style.transform = ''; } } md = 'no';
 };
 addEventListener('touchend', up); addEventListener('touchcancel', up);
