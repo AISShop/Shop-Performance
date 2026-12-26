@@ -1,7 +1,7 @@
 // สร้างไฟล์ Excel แบบจัดรูปแบบ ใช้ร่วมกันทุกหน้า
 (function () {
 'use strict';
-const C = { ink: 'FF1B3312', lime: 'FF8FD400', soft: 'FFE3F5C4', zebra: 'FFF6FAEF', line: 'FFC9D8B8', mute: 'FF4C6040', ok: ['FFE3F5C4', 'FF3F7D00'], warn: ['FFFFE7C7', 'FFA35200'], bad: ['FFFFDADA', 'FFC02A2A'] };
+const C = { ink: 'FF1B3312', lime: 'FF8FD400', soft: 'FFE3F5C4', zebra: 'FFF6FAEF', line: 'FFC9D8B8', mute: 'FF4C6040', ok: ['FFE3F5C4', 'FF3F7D00'], warn: ['FFFFE7C7', 'FFA35200'], bad: ['FFFFDADA', 'FFC02A2A'], ap: ['FFEDE4FF', 'FF7C3AED'], sm: ['FFD9EEFC', 'FF0277BD'], ot: ['FFEDF2E6', 'FF4C6040'] };
 const FMT = { pct: '0.0%', ratio: '"1:"0.00', int: '#,##0', txt: '@' }, F = (o) => ({ name: 'Tahoma', size: 10, ...o }), fill = (c) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
 const L = { style: 'thin', color: { argb: C.line } }, box = { top: L, bottom: L, left: L, right: L };
 const val = (v) => v == null || v === '' ? null : v;

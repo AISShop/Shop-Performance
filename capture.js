@@ -3,7 +3,7 @@
 'use strict';
 const K = { bg: '#e9f3dc', ink: '#1b3312', mute: '#4c6040', line: '#e3ebd9', ok: '#3f7d00', warn: '#a35200', bad: '#c02a2a', last: '#b23a08', foc: '#13290a' };
 const D = { mute: '#cfe0c0', line: '#345024', ok: '#b6f03c', bad: '#ff9c8c', warn: '#ffc044', last: '#ffb38a' };
-const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6', foc: '#8fd400' };
+const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff7a66', '#c92a2a'], mute: ['#b9cda4', '#86a06b'] }, PB = { ok: '#e3f5c4', warn: '#ffe7c7', bad: '#ffdada', mute: '#edf2e6', foc: '#8fd400' }, TP = { ap: '#7c3aed', sm: '#0277bd', ot: '#5b6b52' };
 const W = 460, GAP = 14, PAD = 26, HEAD = 74, IN = 18, FF = "Prompt,'Noto Sans Thai',sans-serif";
 function layout(n, tot, h, bh) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
   if (!n && !tot) return { c: 0, r: 0, w: 1240, H: HEAD + PAD * 2 + bh + 22, span: 0 };
@@ -18,6 +18,8 @@ function draw(o) {
   const cv = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (L.w * L.H))), x = cv.getContext('2d'); cv.width = Math.floor(L.w * k); cv.height = Math.floor(L.H * k); x.scale(k, k); x.textBaseline = 'alphabetic';
   const T = (s, a, b, z, c, w, al, mw) => { x.font = `${w || 400} ${z}px ${FF}`; x.fillStyle = c; x.textAlign = al || 'left'; s = String(s); if (mw && x.measureText(s).width > mw) { while (s.length > 1 && x.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; } x.fillText(s, a, b); return x.measureText(s).width; };
   const R = (a, b, w, H, r, c) => { x.fillStyle = c; x.beginPath(); r = Math.min(r, w / 2, H / 2); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + H, r); x.arcTo(a + w, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fill(); };
+  // ชื่อ + ป้ายสี Staff Type ต่อท้าย
+  const nameT = (s, tp, a, b, z, c, mw) => { if (!tp) return T(s, a, b, z, c, 700, 'left', mw); const f = z - 5; x.font = `600 ${f}px ${FF}`; const pw = x.measureText(tp[0]).width + 14; x.font = `700 ${z}px ${FF}`; const w = T(s, a, b, z, c, 700, 'left', Math.max(40, mw - pw - 6)); R(a + w + 6, b - z * .86, pw, z + 2, 6, TP[tp[1]]); T(tp[0], a + w + 6 + pw / 2, b - z * .86 + (z + 2) / 2 + f * .36, f, '#fff', 600, 'center'); };
   const ln = (a, b, c, d, s, w, cap) => { x.strokeStyle = s; x.lineWidth = w; x.lineCap = cap || 'butt'; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
   function chart(c, a, b, w, dk, H = 58) {
     const y = c.day, C = dk ? { ...K, ...D } : K, n = y.v.length, s = w / n, Y = b + H, col = (i) => a + s * i + s / 2; ln(a, Y, a + w, Y, dk ? '#4d6b3a' : '#c9d8b8', 1);
@@ -34,7 +36,7 @@ function draw(o) {
   function tile(c, a, b, w, dk) {
     const C = dk ? { ...K, ...D, ink: '#fff' } : K; R(a, b, w, h, 18, dk ? K.ink : '#fff'); let pw = 0;
     if (c.pill) { x.font = `600 13px ${FF}`; pw = x.measureText(c.pill[0]).width + 20; R(a + w - IN - pw, b + IN, pw, 24, 12, PB[c.pill[1]]); T(c.pill[0], a + w - IN - pw / 2, b + IN + 17, 13, K[c.pill[1]], 600, 'center'); }
-    T(c.name, a + IN, b + IN + 18, 18, C.ink, 700, 'left', w - IN * 2 - pw - 10); if (c.sub) T(c.sub, a + IN, b + IN + 37, 12, C.mute, 400, 'left', w - IN * 2 - pw - 10);
+    nameT(c.name, c.tp, a + IN, b + IN + 18, 18, C.ink, w - IN * 2 - pw - 10); if (c.sub) T(c.sub, a + IN, b + IN + 37, 12, C.mute, 400, 'left', w - IN * 2 - pw - 10);
     const wide = w > W * 1.5, bw = wide ? W - IN * 2 : w - IN * 2, my = b + IN + 46, cx = a + IN + 62, cy = wide ? b + h / 2 + 10 : my + mid / 2, r = 52;
     x.lineWidth = 13; x.lineCap = 'butt'; x.strokeStyle = dk ? '#345024' : '#e9efe2'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
     if (c.d.f > 0) { const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, G[c.d.col][0]); g.addColorStop(1, G[c.d.col][1]); x.strokeStyle = g; x.lineCap = c.d.f > 99.5 ? 'butt' : 'round'; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.min(100, c.d.f) / 100 * Math.PI * 2); x.stroke(); }
@@ -54,7 +56,7 @@ function draw(o) {
     RK.forEach((q, i) => { const X = PAD + (mw ? mw + GAP : 0) + i * (pw + GAP), e = X + pw - IN; R(X, y0, pw, bh, 18, '#fff'); const tw = T(q.title, X + IN, y0 + 36, 20, q.bad ? K.bad : K.ink, 700); T(q.sub, e, y0 + 35, 13, K.mute, 400, 'right', pw - IN * 2 - tw - 16);
       q.rows.forEach((v, j) => { const y = y0 + 56 + j * RH, vw = pw < 440 ? 96 : 150, bx = X + IN + 46, bw = e - vw - bx - 12; if (j) ln(X + IN, y - 3, e, y - 3, K.line, 1);
         R(X + IN, y + 6, 34, 32, 10, v.bad ? '#ffdada' : v.no <= 3 ? '#8fd400' : '#edf2e6'); T(v.no, X + IN + 17, y + 27, 14, v.bad ? '#a51f1f' : K.ink, 700, 'center');
-        x.font = `400 13px ${FF}`; if (pw < 330) v = { ...v, sub: '' }; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; T(v.name, bx, y + 18, 15, K.ink, 700, 'left', bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, v.rm ? K.bad : K.mute, 400, 'right', bw * .45);
+        x.font = `400 13px ${FF}`; if (pw < 330) v = { ...v, sub: '' }; const sw = v.sub ? Math.min(x.measureText(v.sub).width, bw * .45) : 0; nameT(v.name, v.tp, bx, y + 18, 15, K.ink, bw - sw - 12); if (v.sub) T(v.sub, bx + bw, y + 18, 13, v.rm ? K.bad : K.mute, 400, 'right', bw * .45);
         R(bx, y + 28, bw, 9, 5, '#d9e4cc'); if (v.f > 0) R(bx, y + 28, Math.max(5, bw * v.f / 100), 9, 5, BC[v.col]); if (v.tick != null) R(bx + bw * v.tick - 1.5, y + 25, 3, 15, 1.5, K.ink);
         T(v.val, e, y + 19, 18, v.bad ? K.bad : K.ink, 700, 'right'); T(v.vs, e, y + 37, 12, K.mute, 400, 'right', vw); }); });
   }
