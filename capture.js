@@ -58,7 +58,7 @@ function draw(o) {
         R(bx, y + 28, bw, 9, 5, '#d9e4cc'); if (v.f > 0) R(bx, y + 28, Math.max(5, bw * v.f / 100), 9, 5, BC[v.col]); if (v.tick != null) R(bx + bw * v.tick - 1.5, y + 25, 3, 15, 1.5, K.ink);
         T(v.val, e, y + 19, 18, v.bad ? K.bad : K.ink, 700, 'right'); T(v.vs, e, y + 37, 12, K.mute, 400, 'right', vw); }); });
   }
-  T(o.note, PAD, L.H - PAD + 6, 12, K.mute); return cv;
+  T(o.note, PAD, L.H - PAD + 6, 12, K.mute); if (window.Watermark) window.Watermark.paint(x, L.w, L.H); return cv;
 }
 async function open(o) {
   try { await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px Prompt`, 'กA1'))); } catch (e) { /* ใช้ฟอนต์สำรอง */ }
