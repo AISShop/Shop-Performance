@@ -120,3 +120,4 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 .total .atr span{color:#a9ceff;text-shadow:0 0 2px #1b3312,0 0 2px #1b3312,0 0 3px #1b3312,0 0 3px #1b3312}@media(max-width:380px){.atr span{font-size:8.5px}}
 @media(max-width:480px){.s2b{gap:14px}.s2b .donut.mx.bg{width:90px;height:90px}}
 #wm{position:fixed;inset:0;z-index:4;pointer-events:none;background-repeat:repeat;background-position:50% 0}
+form[data-e] .f{max-width:100%;min-width:0}form[data-e] .f select{max-width:100%}
