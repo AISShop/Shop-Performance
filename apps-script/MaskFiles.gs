@@ -7,15 +7,18 @@
  * สำเนาที่ปิดแล้วอยู่ในโฟลเดอร์ Shop-Masked ใช้นำเข้าใหม่ได้ ยอดเท่าเดิม
  * ต้นฉบับย้ายไปถังขยะ (กู้คืนได้ 30 วัน จากนั้น Google ลบถาวร) เมื่ออ่านสำเนาแล้วตรงกับต้นฉบับทุกแถวเท่านั้น
  *
- * ใช้งาน : 1) testMask ลอง 1 ไฟล์ ต้นฉบับไม่ถูกแตะ  2) maskNow ทำทั้งหมด (ขึ้นว่ายังไม่หมดให้รันซ้ำ)  3) installMask ตั้งให้ทำเองทุกคืน
+ * ใช้งาน : 1) testMask ลอง 1 ไฟล์ ต้นฉบับไม่ถูกแตะ  2) maskNow ทำทั้งหมด กดครั้งเดียว ถ้ายังไม่หมดระบบทำต่อเองทุก 1-2 นาทีจนครบ  3) installMask ตั้งให้ทำเองทุกคืน
  */
 var MASK_FOLDER = 'Shop-Masked';
 var MASK_TEXT = 'XXXX';
 var MASK_IMEI = ['SERIAL NO', 'order_imei_number'];
-var MASK_MAX_MS = 200000;
+var MASK_MAX_MS = 240000;
 
 function testMask() { maskRun_(true); }
 function maskNow() { maskRun_(false); }
+/** ทำต่อจากรอบก่อนเอง (ระบบตั้งให้ ไม่ต้องกด) */
+function maskMore() { maskStop_(); maskRun_(false); }
+function maskStop_() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'maskMore') ScriptApp.deleteTrigger(t); }); }
 function installMask() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'maskNow') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('maskNow').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Bangkok').create();
@@ -24,11 +27,11 @@ function installMask() {
 
 function maskRun_(test) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log('ระบบนำเข้ากำลังทำงาน ลองใหม่อีกครั้ง'); return; }
+  if (!lock.tryLock(30000)) { if (!test) { maskStop_(); ScriptApp.newTrigger('maskMore').timeBased().after(120000).create(); } Logger.log('ระบบนำเข้ากำลังทำงาน' + (test ? ' ลองใหม่อีกครั้ง' : ' ระบบจะลองใหม่เองใน 2-3 นาที')); return; }
   try {
-    var t0 = Date.now(), src = aisFolder_(), P = PropertiesService.getScriptProperties(), out = null, list = [], done = 0, wait = 0, other = 0, fail = 0, more = false;
+    var t0 = Date.now(), src = aisFolder_(), P = PropertiesService.getScriptProperties(), out = null, list = [], done = 0, wait = 0, other = 0, known = 0, fail = 0, more = false, all = P.getProperties();
     (function walk(d) {
-      var it = d.getFiles(); while (it.hasNext()) { var f = it.next(); if (/\.(zip|csv|eml)$/i.test(f.getName())) list.push({ f: f, t: Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime()) }); }
+      var it = d.getFiles(); while (it.hasNext()) { var f = it.next(); if (all['MASKSKIP_' + f.getId()]) { known++; continue; } if (/\.(zip|csv|eml)$/i.test(f.getName())) list.push({ f: f, t: Math.max(f.getDateCreated().getTime(), f.getLastUpdated().getTime()) }); }
       var s = d.getFolders(); while (s.hasNext()) walk(s.next());
     })(src);
     list.sort(function (a, b) { return a.t - b.t; });   // เก่าไปใหม่ : ไฟล์แก้ไขล่าสุดเป็นตัวที่เหลือ
@@ -42,10 +45,10 @@ function maskRun_(test) {
           parts = aisMail_(f.getBlob().getDataAsString('ISO-8859-1'), 0, function (b) { return Utilities.newBlob(Utilities.base64Decode(b)); }, function (b) { return b.getDataAsString('ISO-8859-1'); });
           parts = parts.filter(function (p) { return aisKnown_(p.name) || (/\.zip$/i.test(p.name) && aisZipKnown_(p.data)); });
         } else {
-          var b0 = f.getBlob(); if (!aisKnown_(name) && !(/\.zip$/i.test(name) && aisZipKnown_(b0))) { other++; continue; }
+          var b0 = f.getBlob(); if (!aisKnown_(name) && !(/\.zip$/i.test(name) && aisZipKnown_(b0))) { other++; if (!test) P.setProperty('MASKSKIP_' + f.getId(), '1'); continue; }
           parts = [{ name: name, data: b0 }];
         }
-        if (!parts.length) { other++; continue; }       // ไม่ใช่ไฟล์ของระบบนี้ ไม่แตะ
+        if (!parts.length) { other++; if (!test) P.setProperty('MASKSKIP_' + f.getId(), '1'); continue; }       // ไม่ใช่ไฟล์ของระบบนี้ ไม่แตะ และจำไว้ไม่ต้องอ่านซ้ำ
         var md = parts.map(function (p) { return AIS_VER + aisMd5_(p.data.getBytes()); }), ok = aisRpc_('import_seen', { p_md5: md });
         if (md.some(function (m) { return ok.indexOf(m) < 0; })) { wait++; continue; }   // ยังไม่นำเข้า รอก่อน
         var made = [];
@@ -62,7 +65,8 @@ function maskRun_(test) {
         f.setTrashed(true);
       } catch (e) { fail++; Logger.log('ข้าม ' + name + ' : ' + e.message + ' (ต้นฉบับยังอยู่)'); }
     }
-    Logger.log((more ? 'ยังไม่หมด ให้รันซ้ำ' : 'ครบแล้ว') + ' · ปิดข้อมูล ' + done + ' ไฟล์ · รอนำเข้า ' + wait + ' · ไฟล์อื่นที่ไม่แตะ ' + other + ' · ผิดพลาด ' + fail);
+    if (!test) { maskStop_(); if (more && done + other > 0) ScriptApp.newTrigger('maskMore').timeBased().after(60000).create(); }
+    Logger.log((more ? (done + other > 0 ? 'ยังไม่หมด เหลือ ' + (list.length - i) + ' ไฟล์ ระบบทำต่อเองใน 1-2 นาที' : 'ยังไม่หมด ให้รันซ้ำ') : 'ครบแล้ว') + ' · ปิดข้อมูล ' + done + ' ไฟล์ · รอนำเข้า ' + wait + ' · ไฟล์อื่นที่ไม่แตะ ' + (other + known) + ' · ผิดพลาด ' + fail);
   } finally { lock.releaseLock(); }
 }
 
