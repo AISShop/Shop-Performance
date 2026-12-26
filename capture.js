@@ -7,6 +7,7 @@ const G = { ok: ['#8fd400', '#3f9a00'], warn: ['#ffc044', '#e07b00'], bad: ['#ff
 const W = 460, GAP = 14, PAD = 26, HEAD = 74, IN = 18, FF = "Prompt,'Noto Sans Thai',sans-serif";
 function layout(n, tot, h, bh) {   // เลือกจำนวนคอลัมน์ให้รูปใกล้สัดส่วนจอ แล้วให้การ์ดรวมกินที่ว่างที่เหลือ
   if (!n && !tot) return { c: 0, r: 0, w: 1240, H: HEAD + PAD * 2 + bh + 22, span: 0 };
+  if (!n) { const c = bh ? 3 : 2; return { c, r: 1, w: PAD * 2 + c * W + (c - 1) * GAP, H: HEAD + PAD * 2 + h + 22 + (bh ? bh + GAP : 0), span: c }; }   // มีแต่ยอดรวม
   let b = null; const q = n + (tot ? 1 : 0);
   for (let c = 1; c <= q; c++) { const r = Math.ceil(q / c), w = PAD * 2 + c * W + (c - 1) * GAP, H = HEAD + PAD * 2 + r * h + (r - 1) * GAP + 22 + (bh ? bh + GAP : 0), s = Math.abs(Math.log(w / H / 1.7)) + (!tot && c * r > q ? .15 : 0); if (!b || s < b.s) b = { c, r, w, H, s }; }
   b.span = tot ? b.c * b.r - n : 0; return b;
