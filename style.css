@@ -157,3 +157,6 @@ form[data-e] .f{max-width:100%;min-width:0}form[data-e] .f select{max-width:100%
 .pph .name{font-size:22px}.pph .rmk{color:#ff9c8c}.ppk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.ppk>div{background:#2a4720;border-radius:14px;padding:10px 14px}.ppk b,.ppk span{display:block}.ppk b{font-size:19px;overflow-wrap:anywhere;line-height:1.3}.ppk span{color:#cfe0c0;font-size:13px}
 @media(max-width:800px){.ppf{grid-template-columns:minmax(0,1fr);gap:8px}.ppn{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ppn button{padding:9px 11px}.ppk{gap:6px}.ppk>div{padding:8px 10px}.ppk b{font-size:15px}.ppk span{font-size:12px}}
 @media(max-width:800px){.ppn b{font-size:14px;letter-spacing:-.1px}.ppn button{padding:9px 8px}.ppn .tpb{font-size:9px;padding:2px 4px;letter-spacing:-.2px}}
+
+/* ตัวเลือกไอคอนแอป */
+.fxs.aic{grid-template-columns:repeat(3,minmax(0,150px))}.aic img{display:block;width:88px;max-width:100%;height:auto;margin:4px auto 6px;border-radius:20px}.aic button{text-align:center}
