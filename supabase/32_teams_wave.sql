@@ -15,7 +15,7 @@ create function app.tm_i(p_k text) returns text language sql stable set search_p
 create function app.tm_wave(c jsonb) returns jsonb language plpgsql stable set search_path='' as $$
 declare b jsonb:=c->'body'; t jsonb:=b->2->'columns'; hl text:=t->0->'items'->0->>'text'; hv text:=t->0->'items'->1->>'text'; co text:=t->0->'items'->1->>'color'; hk text; plan boolean; pc numeric; tk int; hp int; hi text; st text;
   i int:=3; n int:=0; x jsonb; rw jsonb:='[]'; ex jsonb:='[]'; k text; u1 text; u2 text; hd jsonb; kv jsonb; o jsonb; tp text:=app.tm_i('top'); bt text:=app.tm_i('bot');
-  num constant text:='[^0-9.]'; big boolean:=(select count(*) from jsonb_array_elements(c->'body') e where e->>'type'='ColumnSet')>11;   -- เกิน 10 แถวใช้รูปชุดเล็ก ให้การ์ดไม่เกินที่ Teams รับได้
+  num constant text:='[^0-9.]'; big boolean:=(select count(*) from jsonb_array_elements(c->'body') e where e->>'type'='ColumnSet')>10;   -- ตั้งแต่ 10 แถวใช้รูปชุดเล็ก ให้การ์ดไม่เกินที่ Teams รับได้
 begin
   if c is null or tp is null or bt is null then return c; end if;
   hk:=case co when 'Good' then 'g' when 'Warning' then 'w' when 'Attention' then 'b' else 'a' end; plan:=t->1->'items'->0->>'text'='แผนวันนี้';
