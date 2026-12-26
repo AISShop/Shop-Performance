@@ -13,7 +13,7 @@ function layout(n, tot, h, bh) {   // เลือกจำนวนคอลั
 }
 function draw(o) {
   const RK = o.ranks || [], RH = 52, bh = RK.length ? 60 + Math.max(...RK.map((x) => x.rows.length)) * RH + 8 : 0;
-  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), rows = Math.max(0, ...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), MX = o.cards.some((c) => c && c.mix) ? 74 : 0, h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12 + MX, L = layout(o.cards.length, o.total, h, bh);
+  const hasB = [o.total].concat(o.cards).some((x) => x && x.day.hasB), EX = [o.total].concat(o.cards).some((x) => x && x.day.at) ? 24 : 0, rows = Math.max(0, ...[o.total].concat(o.cards).filter(Boolean).map((x) => x.st.length)), mid = Math.max(128, rows * 25), MX = o.cards.some((c) => c && c.mix) ? 74 : 0, h = IN * 2 + 46 + mid + 26 + 58 + 34 + (hasB ? 32 : 0) + 12 + MX + EX, L = layout(o.cards.length, o.total, h, bh);
   const cv = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (L.w * L.H))), x = cv.getContext('2d'); cv.width = Math.floor(L.w * k); cv.height = Math.floor(L.H * k); x.scale(k, k); x.textBaseline = 'alphabetic';
   const T = (s, a, b, z, c, w, al, mw) => { x.font = `${w || 400} ${z}px ${FF}`; x.fillStyle = c; x.textAlign = al || 'left'; s = String(s); if (mw && x.measureText(s).width > mw) { while (s.length > 1 && x.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; } x.fillText(s, a, b); return x.measureText(s).width; };
   const R = (a, b, w, H, r, c) => { x.fillStyle = c; x.beginPath(); r = Math.min(r, w / 2, H / 2); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + H, r); x.arcTo(a + w, b + H, a, b + H, r); x.arcTo(a, b + H, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.fill(); };
@@ -23,6 +23,7 @@ function draw(o) {
     y.v.forEach((v, i) => { if (v == null) return; const z = v < 0 ? 3 : v / y.mx * H; if (z > 0) R(col(i) - s * .36, Y - z, s * .72, z, Math.min(3, z / 2), v < 0 ? C.bad : i === y.last ? (dk ? '#8fd400' : '#5fae00') : dk ? '#6f9a3e' : '#b7d59b'); });
     if (y.hasB) { x.strokeStyle = dk ? '#ff9a5c' : '#d9480f'; x.lineWidth = 1.6; x.lineJoin = 'round'; x.beginPath(); let f = 1; y.w.forEach((v, i) => { if (v == null) return; const q = Y - 2 - Math.max(0, v) / (y.mw || y.mx) * (H - 4); f ? x.moveTo(col(i), q) : x.lineTo(col(i), q); f = 0; }); x.stroke(); }
     const up = (s2, X, top, c2) => { if (s2 === '') return; x.save(); x.translate(X + 3.6, top); x.rotate(-Math.PI / 2); T(s2, 0, 0, 10, c2, 600, 'right'); x.restore(); };
+    if (y.at) y.at.forEach((t, i) => { if (!t) return; x.save(); x.translate(col(i) + 3.2, Y - Math.max(0, y.v[i]) / y.mx * H - 3); x.rotate(-Math.PI / 2); x.font = `700 9px ${FF}`; x.textAlign = 'left'; x.lineWidth = 2.5; x.lineJoin = 'round'; x.strokeStyle = dk ? K.ink : '#fff'; x.strokeText(t, 0, 0); x.fillStyle = dk ? '#a9ceff' : '#1f5fbf'; x.fillText(t, 0, 0); x.restore(); });
     y.v.forEach((v, i) => { up(y.g(v), col(i), Y + 4, !v ? (dk ? '#8ea67d' : '#93a386') : v < 0 ? C.bad : C.ok); if (y.hasB) up((y.gw || y.g)(y.w[i]), col(i), Y + 36, C.last); T(i + 1, col(i), Y + 34 + (y.hasB ? 32 : 0) + 8, 9, v == null ? (dk ? '#8ea67d' : '#93a386') : dk ? '#fff' : K.ink, 400, 'center'); });
   }
   // โดนัทสัดส่วน Year / Free
@@ -40,8 +41,8 @@ function draw(o) {
     T(c.d.v, cx, cy + (c.d.sub ? 5 : 8), c.d.v.length > 6 ? 17 : c.d.v.length > 5 ? 20 : 23, C.ink, 700, 'center'); if (c.d.sub) T(c.d.sub, cx, cy + 21, 11, C.mute, 400, 'center');
     const sx = a + IN + 142, sr = a + IN + bw, y0 = cy - c.st.length * 25 / 2;
     c.st.forEach(([t, v, q], i) => { const y = y0 + i * 25; T(t, sx, y + 17, 13, C.mute); T(v, sr, y + 17, q === 'lo' ? 13 : 14, q === 'lo' ? C.mute : q ? C[q] : C.ink, q === 'lo' ? 400 : 700, 'right', sr - sx - 60); if (i < c.st.length - 1) ln(sx, y + 25, sr, y + 25, C.line, 1); });
-    if (wide) { const X = a + W + 14, cw = w - W - 14 - IN, H = h - IN * 2 - 74 - 46 - (hasB ? 32 : 0), y = b + IN + 70; T('รายวัน ' + c.day.t, X, y - 12, 13, C.mute, 600); chart(c, X, y, cw, dk, H); }
-    else { if (c.mix) { ln(a + IN, my + mid + 6, a + w - IN, my + mid + 6, C.line, 1); mixDonut(c.mix, cx, my + mid + 41, 23, 9, 13); mixRows(c.mix, sx, my + mid + 34, sr - sx, 13, 22); } const z = my + mid + MX; T('รายวัน ' + c.day.t, a + IN, z + 16, 12, C.mute, 600); chart(c, a + IN, z + 24, w - IN * 2, dk); }
+    if (wide) { const X = a + W + 14, cw = w - W - 14 - IN, H = h - IN * 2 - 74 - 46 - (hasB ? 32 : 0) - EX, y = b + IN + 70 + EX; T('รายวัน ' + c.day.t, X, y - 12 - EX, 13, C.mute, 600); chart(c, X, y, cw, dk, H); }
+    else { if (c.mix) { ln(a + IN, my + mid + 6, a + w - IN, my + mid + 6, C.line, 1); mixDonut(c.mix, cx, my + mid + 41, 23, 9, 13); mixRows(c.mix, sx, my + mid + 34, sr - sx, 13, 22); } const z = my + mid + MX; T('รายวัน ' + c.day.t, a + IN, z + 16, 12, C.mute, 600); chart(c, a + IN, z + 24 + EX, w - IN * 2, dk); }
   }
   R(0, 0, L.w, L.H, 0, K.bg); T(o.title, PAD, PAD + 26, 27, K.ink, 700); T(o.sub, PAD, PAD + 50, 14, K.mute); T('Shop Performance', L.w - PAD, PAD + 26, 17, K.ink, 700, 'right');
   const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];

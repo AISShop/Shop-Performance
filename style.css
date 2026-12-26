@@ -113,3 +113,8 @@ nav button{display:flex;align-items:center;gap:14px;min-height:50px;flex:none;co
 #rl details.loc summary{flex-wrap:nowrap}#rl details.loc .ln{flex:1;min-width:0}
 .rmk{display:block;color:var(--bad);font-size:13px;font-weight:600;line-height:1.35}.nz .rmk{display:inline;margin-left:6px}.nz>b{display:block;margin-top:10px}
 .al{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid #e9efe2}.al .sub{display:block}.al .row{gap:6px}.ed [hidden]{display:none}
+/* %ATR รายวันเหนือแท่ง : ขอบสีพื้นรอบตัวเลขกันเส้นเดือนก่อนพาดทับ */
+.chart.at{height:98px}.chart.at .bars,.chart.at svg{position:absolute;left:0;right:0;top:auto;bottom:0;height:72px}
+.atr{position:absolute;left:0;right:0;bottom:0;height:72px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end;pointer-events:none}
+.atr span{position:relative;writing-mode:vertical-rl;transform:rotate(180deg);justify-self:center;font-size:9px;line-height:1;font-weight:700;color:#1f5fbf;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
+.total .atr span{color:#a9ceff;text-shadow:0 0 2px #1b3312,0 0 2px #1b3312,0 0 3px #1b3312,0 0 3px #1b3312}@media(max-width:380px){.atr span{font-size:8.5px}}
