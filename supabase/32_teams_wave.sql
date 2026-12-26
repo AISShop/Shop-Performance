@@ -30,8 +30,8 @@ begin
     u1:=app.tm_i(case when big then 'm' else 'n' end||case when n<=3 then 't' else 'n' end||n); u2:=app.tm_i(case when big then 'c' else 'b' end||case co when 'Good' then 'g' when 'Warning' then 'w' when 'Attention' then 'b' else 'a' end||(b->(i+1)->>'value')); if u1 is null or u2 is null then return c; end if;
     rw:=rw||jsonb_build_object('type','ColumnSet','spacing','Small','columns',jsonb_build_array(
       jsonb_build_object('type','Column','width','24px','items',jsonb_build_array(jsonb_build_object('type','Image','url',u1,'width','24px'))),
-      jsonb_build_object('type','Column','width',46,'spacing','Small','items',jsonb_build_array(app.tm_t(regexp_replace(k,'^\d+\. ',''),'{"size":"Small","weight":"Bolder"}'))),
-      jsonb_build_object('type','Column','width',44,'spacing','Small','items',jsonb_build_array(jsonb_build_object('type','Image','url',u2,'size','Stretch'))),
+      jsonb_build_object('type','Column','width',60,'spacing','Small','items',jsonb_build_array(app.tm_t(regexp_replace(k,'^\d+\. ',''),'{"size":"Small","weight":"Bolder"}'))),
+      jsonb_build_object('type','Column','width',40,'spacing','Small','items',jsonb_build_array(jsonb_build_object('type','Image','url',u2,'size','Stretch'))),
       jsonb_build_object('type','Column','width','56px','spacing','Small','items',jsonb_build_array(app.tm_t(x->'columns'->1->'items'->0->>'text',jsonb_build_object('weight','Bolder','color',co,'horizontalAlignment','Right','wrap',false))))));
     rw:=jsonb_set(rw,array[(n-1)::text,'columns'],(select jsonb_agg(e||'{"verticalContentAlignment":"Center"}'::jsonb) from jsonb_array_elements(rw->(n-1)->'columns') e));
     i:=i+1; while b->i->>'type'='ProgressBar' loop i:=i+1; end loop;
