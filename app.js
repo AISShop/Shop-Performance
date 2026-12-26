@@ -78,12 +78,19 @@ function dress() {
 }
 wide.addEventListener('change', dress);
 const relook = async () => { const r = await sb.rpc('login_look'); if (r.error || !r.data) return; lk = { ...lk, ...r.data }; try { localStorage.setItem('sp_look', JSON.stringify(lk)); } catch (e) { /* ไม่จำก็ได้ */ } dress(); };
+// คำทักทายตามช่วงเวลา วันที่ และเวลาไทย (ไม่ขึ้นกับเวลาที่ตั้งในเครื่อง)
+function hello() {
+  const e = $('.login .ps'); if (!e) return; const d = new Date(Date.now() + 252e5), h = d.getUTCHours(), z = (n) => String(n).padStart(2, '0');
+  $('b', e).textContent = 'สวัสดีตอน' + (h < 5 ? 'ดึก' : h < 11 ? 'เช้า' : h < 13 ? 'เที่ยง' : h < 16 ? 'บ่าย' : h < 19 ? 'เย็น' : h < 22 ? 'ค่ำ' : 'ดึก');
+  $('span', e).textContent = `วัน${['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getUTCDay()]}ที่ ${d.getUTCDate()} ${['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'][d.getUTCMonth()]} ${d.getUTCFullYear()} · ${z(h)}:${z(d.getUTCMinutes())} น.`;
+}
+setInterval(hello, 1000);
 function login(note) {
   wmark();
-  app.innerHTML = `<div class="login"><section class="hero"><div class="la" aria-hidden="true"></div><div class="dots" aria-hidden="true"><i style="width:120px;height:120px;background:conic-gradient(#8fd400 72%,#2f4d23 0)"></i><i style="width:80px;height:80px;background:conic-gradient(#ffb454 46%,#2f4d23 0)"></i><i style="width:56px;height:56px;background:conic-gradient(#b6f03c 88%,#2f4d23 0)"></i></div><div><div class="t">Shop <br>Performance</div><div class="ps">Trade-in · Care Plus · Tablet · Finance · Smart Watch · Link Up</div></div></section>
+  app.innerHTML = `<div class="login"><section class="hero"><div class="la" aria-hidden="true"></div><div class="dots" aria-hidden="true"><i style="width:120px;height:120px;background:conic-gradient(#8fd400 72%,#2f4d23 0)"></i><i style="width:80px;height:80px;background:conic-gradient(#ffb454 46%,#2f4d23 0)"></i><i style="width:56px;height:56px;background:conic-gradient(#b6f03c 88%,#2f4d23 0)"></i></div><div><div class="t">Shop <br>Performance</div><div class="ps"><b></b><span></span></div></div></section>
   <form id="lf"><div><h1>เข้าสู่ระบบ</h1><div class="mute">ใช้บัญชีที่ Admin เปิดสิทธิ์ให้</div></div>${note ? `<div class="bad">${esc(note)}</div>` : ''}
   <label class="f">ชื่อผู้ใช้ หรืออีเมล<input name="e" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">รหัสผ่าน<input name="p" type="password" autocomplete="current-password" required></label><button class="b go">เข้าใช้งาน</button></form></div>`;
-  dress(); relook();
+  dress(); hello(); relook();
   $('#lf').onsubmit = async (e) => { e.preventDefault(); const b = $('button', e.target); b.disabled = true;
     let em; try { em = umail(e.target.e.value); } catch (x) { b.disabled = false; return toast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 1); }
     const r = await sb.auth.signInWithPassword({ email: em, password: e.target.p.value });
