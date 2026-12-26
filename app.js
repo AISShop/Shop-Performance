@@ -494,7 +494,7 @@ async function exportRaw(kind, a, b, area, every, tick) {
       C.map((x) => [x.location_code, noA(B[x.location_code].name), x.imei, x.brand, x.model, x.price === null ? null : +x.price, x.order_date, (x.staff_id || '').toUpperCase(), x.promotion, x.duration, x.order_num, B[x.location_code].area || '', x.deleted ? 'ไม่นับ (ลบแล้ว)' : x.excluded_reason ? 'ไม่นับ (เครื่องถูกยกเลิก)' : 'นับ', tpOf(x.staff_id)]), [13, 34, 20, 14, 28, 21, 20, 16, 44, 18, 20, 8, 24, 17], [6], 'yyyy-mm-dd');
     msg = `Care Plus ${nf(C.length)} แถว`;
   }
-  const u = URL.createObjectURL(new Blob([X.write(W, { type: 'array', bookType: 'xlsx', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), k = document.createElement('a'); k.href = u; k.download = `${kind === 'DT' ? 'DT' : 'Care_Plus'}_${area ? 'Area_' + area + '_' : ''}${a}_${b}.xlsx`; document.body.append(k); k.click(); k.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); logEv('EXPORT', k.download);
+  const fn = `${kind === 'DT' ? 'DT' : 'Care_Plus'}_${area ? 'Area_' + area + '_' : ''}${a}_${b}.xlsx`; await window.SaveFile.save(new Blob([X.write(W, { type: 'array', bookType: 'xlsx', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fn); logEv('EXPORT', fn);
   return msg;
 }
 

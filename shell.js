@@ -4,6 +4,8 @@
 'use strict';
 const UA = navigator.userAgent, on = /Android|iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 window.Shell = { on }; if (!on) return;
+// ไฟล์พร้อมแล้ว : iPhone ให้เปิดแผ่นแชร์ได้เฉพาะตอนกดปุ่ม
+window.Shell.file = (name, go) => { const b = el(`<button type="button" class="axb1">${Art.get('xls')}<span>บันทึก / ส่งต่อ<small>${esc(name)}</small></span>${NX}</button>`); b.onclick = () => go().then(close, (e) => { if (e.name === 'AbortError') return; $('small', b).textContent = 'เปิดแผ่นแชร์ไม่สำเร็จ ลองกดอีกครั้ง'; }); sheet('ไฟล์พร้อมแล้ว', [b]); H.classList.add('axfile'); };
 const H = document.documentElement, $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], Art = window.AppArt; H.classList.add('mob');
 const svg = (p) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DN = svg('<path d="M6 9l6 6 6-6"/>'), NX = svg('<path d="M9 5l7 7-7 7"/>'), BK = svg('<path d="M15 5l-7 7 7 7"/>'), OK = svg('<path d="M5 13l4 4L19 7"/>'), SH = svg('<path d="M12 15V4M8 7.500L12 4l4 3.500M5 12v7h14v-7"/>'), SR = svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>'), RE = svg('<path d="M20 11a8 8 0 10-2.300 6.300M20 4v7h-7"/>');
@@ -13,7 +15,7 @@ const txt = (e) => e ? e.textContent.replace(/\s+/g, ' ').trim() : '', aNo = (t)
 
 // ---------- แผ่นเลือกจากด้านล่าง ----------
 document.body.insertAdjacentHTML('beforeend', `<div id="axr">${RE}</div><div id="axs"><u></u><div role="dialog" aria-modal="true"><s></s><h2></h2><section></section></div></div>`);
-const S = $('#axs'), P = $('div', S), B = $('section', S), open = () => S.classList.contains('on'), close = () => { if (!open()) return; S.classList.remove('on'); document.body.style.overflow = ''; }; $('u', S).onclick = close;
+const S = $('#axs'), P = $('div', S), B = $('section', S), open = () => S.classList.contains('on'), close = () => { if (!open()) return; S.classList.remove('on'); H.classList.remove('axfile'); document.body.style.overflow = ''; }; $('u', S).onclick = close;
 function sheet(t, n) { $('h2', S).textContent = t; P.setAttribute('aria-label', t); B.replaceChildren(...n); P.scrollTop = 0; S.classList.add('on'); document.body.style.overflow = 'hidden'; }
 // L = [{ t ข้อความ, i ไอคอน, on, off }] ยาวเกิน 12 รายการมีช่องค้นหา
 function list(t, L, pick) {
@@ -160,9 +162,9 @@ const start = () => { ob.observe($('#app'), { childList: true, subtree: true, at
 document.addEventListener('change', () => setTimeout(() => { dress(); ob.takeRecords(); })); document.addEventListener('click', (e) => { if (e.target.closest('#m [data-t],#m [data-rk],#m [data-all]')) how = 'ax-in'; }, true);
 
 // ---------- ย้อนกลับ : ปุ่มบนหัว ปุ่มของ Android และปัดขอบจอ ----------
-const nav = (k) => { const b = $(`nav [data-go=${k}]`); if (b) b.click(); }, canBack = () => open() || $('#dks.on') || pg !== 'home';
+const nav = (k) => { const b = $(`nav [data-go=${k}]`); if (b) b.click(); }, shot = () => $('.shot [data-x=close]'), canBack = () => open() || !!shot() || $('#dks.on') || pg !== 'home';
 function goBack() {
-  if (open()) return close(); if ($('#dks.on')) return $('#dkb').click(); how = 'ax-out'; const m = $('#m');
+  if (open()) return close(); if (shot()) return shot().click(); if ($('#dks.on')) return $('#dkb').click(); how = 'ax-out'; const m = $('#m');
   if (pg === 'person') { const l = $('[data-pc=l]', m), pl = $('#pl', m), T = $('.tabs[aria-label=Area]', m), a = T && press(T); if (l) return l.click(); if (pl && pl.value && pl.options.length > 2) { pl.value = ''; return pl.dispatchEvent(new Event('change')); } if (a && a.dataset.ar) { const x = $('[data-ar=""]', T); return x.click(); } }
   nav('home');
 }
