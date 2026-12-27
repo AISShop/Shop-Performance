@@ -3,7 +3,7 @@
 if (window.top !== window.self) { document.documentElement.textContent = ''; return; }   // กันเว็บอื่นนำหน้านี้ไปครอบหลอกให้กด
 const C = window.SHOP_CONFIG, 
   // เน็ตสะดุดหรือเซิร์ฟเวอร์ไม่ว่าง : ลองซ้ำเองเฉพาะการอ่านข้อมูล การบันทึกไม่ลองซ้ำ
-  READ = /\/rpc\/(report|report_models|report_month|report_month_den|report_days|report_dens|report_mom|report_goal|report_part|report_share|data_info|my_access|unmapped_models|export_lines|staff_activity|staff_list|staff_alerts|staff_home|care_unpriced|sec_overview|storage_info)(\?|$)/,
+  READ = /\/rpc\/(report|report_batch|report_models|report_month|report_month_den|report_days|report_dens|report_mom|report_goal|report_part|report_share|data_info|my_access|unmapped_models|export_lines|staff_activity|staff_list|staff_alerts|staff_home|care_unpriced|sec_overview|storage_info)(\?|$)/,
   steady = async (u, o = {}) => { const url = String(u.url || u), rd = !o.method || o.method === 'GET' || o.method === 'HEAD' || READ.test(url); for (let i = 0; ; i++) { try { const r = await fetch(u, o); if (!rd || i >= 2 || ![408, 429, 500, 502, 503, 504, 520, 522, 524].includes(r.status)) return r; } catch (e) { if (!rd || i >= 2) throw e; } await new Promise((q) => setTimeout(q, 600 * (i + 1) ** 2)); } },
   sb = window.supabase.createClient(C.url, C.key, window.Pin.can ? { global: { fetch: steady }, auth: { storage: window.Pin.store } } : { global: { fetch: steady } });
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], app = $('#app');
@@ -30,6 +30,13 @@ const ok = (r) => { if (r.error) throw r.error; return r.data; };
 // อ่านให้ครบทุกแถว (เซิร์ฟเวอร์ส่งครั้งละไม่เกิน 1,000)
 async function all(mk) { let o = [], i = 0, d; do { d = ok(await mk().range(i, i + 999)); o = o.concat(d); i += 1000; } while (d.length === 1000); return o; }
 const args = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
+// รวมคำขอรายงานที่เกิดพร้อมกันส่งเป็นชุด (ชุดละไม่เกิน 6) : มือถือไม่ต้องรอหลายรอบ
+let BQ = [];
+const rb = (f, a) => new Promise((res, rej) => { if (!BQ.length) setTimeout(rbGo); BQ.push({ f, a: args(a), res, rej }); });
+function rbGo() {
+  const Q = BQ, n = Math.ceil(Q.length / 6); BQ = [];
+  for (let i = 0; i < n; i++) { const B = Q.filter((x, j) => j % n === i); sb.rpc('report_batch', { c: B.map(({ f, a }) => ({ f, a })) }).then((z) => ok(z).forEach((x, j) => x.e ? B[j].rej(Object.assign(new Error(x.e.message), { code: x.e.code })) : B[j].res(x.d))).catch((e) => B.forEach((x) => x.rej(e))); }
+}
 // จำผลที่ดึงแล้วไว้ในหน่วยความจำ ล้างเมื่อมีไฟล์ใหม่หรือมีการบันทึก
 let memo = new Map();
 const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 400) m.delete(m.keys().next().value); } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
@@ -40,13 +47,14 @@ const hidD = (x) => x.band == null ? x : { ...x, hid: 1, den: x.band ? x.ord : 0
 const goalAt = (p, g) => g === 'ALL' ? !(me.self && !goalAt(p, 'STAFF')) : !noT(p) && !(g === 'STAFF' && p.target_unit !== 'PCT') && (p.goal_at || ['AREA', 'BRANCH', 'STAFF']).includes(g);
 const upT = (g, x) => me.self || g === 'STAFF' ? 'สาขา' : g === 'BRANCH' ? (allV() || myS('AREA').includes(x.area) ? areaT(x.area) : 'พื้นที่') : me.role === 'ADMIN' || allV() ? 'ทั่วประเทศ' : 'พื้นที่';
 const ofT = (x) => 'ของ' + (/^[ก-๙]/.test(x.up || '') ? '' : ' ') + (x.up || '');
-async function portion(l, o) {
-  const p = products.find((x) => x.id === o.p_product), g = o.p_group; if (!p || !g || goalAt(p, me.self && g !== 'ALL' ? 'STAFF' : g)) return l;
+async function portion(lp, o) {
+  const p = products.find((x) => x.id === o.p_product), g = o.p_group; if (!p || !g || goalAt(p, me.self && g !== 'ALL' ? 'STAFF' : g)) return lp;
+  const [l, sh] = await Promise.all([lp, rb('report_share', { p_product: o.p_product, p_from: o.p_from, p_to: o.p_to, p_group: g, p_series: o.p_series, p_location: o.p_location, p_area: o.p_area })]);
   if (!l.length) return g === 'ALL' ? [{ key: 'ALL', label: 'รวม', den: 0, num: 0, amount: 0, paid: 0, pct: null, target: null, target_unit: p.target_unit, atr: null, po: 1, share: 0, up: 'สาขา', ...(adm() ? {} : { hid: 1 }) }] : l;   // ยังไม่มียอด = 0% ของสาขา
-  const S = Object.fromEntries((await all(() => sb.rpc('report_share', args({ p_product: o.p_product, p_from: o.p_from, p_to: o.p_to, p_group: g, p_series: o.p_series, p_location: o.p_location, p_area: o.p_area })).order('key'))).map((x) => [x.key, +x.share || 0]));
+  const S = Object.fromEntries(sh.map((x) => [x.key, +x.share || 0]));
   return l.map((x) => ({ ...x, po: 1, share: S[x.key] || 0, up: upT(g, x), atr: x.pct, pct: null, target: null }));
 }
-const repGet = async (o) => { const l = await portion((await all(() => sb.rpc('report', args(o)).order('key'))).map(hidD), o); if (o.p_group === 'BRANCH') l.forEach((x) => x.label = noA(x.label)); if (o.p_group === 'STAFF') { const M = await staffM(o.p_to); l.forEach((x) => { const q = M.by[x.key.slice(0, x.key.lastIndexOf('@'))]; if (!q) return; x.label = q.user_name; x.pin = x.pin || q.pin; x.tp = q.tag || ''; x.rm = q.remark || ''; }); } return l; };
+const repGet = async (o) => { const l = await portion(rb('report', o).then((z) => z.map(hidD)), o); if (o.p_group === 'BRANCH') l.forEach((x) => x.label = noA(x.label)); if (o.p_group === 'STAFF') { const M = await staffM(o.p_to); l.forEach((x) => { const q = M.by[x.key.slice(0, x.key.lastIndexOf('@'))]; if (!q) return; x.label = q.user_name; x.pin = x.pin || q.pin; x.tp = q.tag || ''; x.rm = q.remark || ''; }); } return l; };
 // คนทั้งหมดของเดือน = รายชื่อ + ทุก User ที่มียอด Product ใดก็ได้ : ป้ายห้อยท้าย หมายเหตุสถานะ และคนที่ยังไม่มี Product นี้
 const staffM = async (d) => { const mo = d.slice(0, 8) + '01', l = await keep('staff' + mo, () => all(() => sb.rpc('staff_list', { p_month: mo }).order('user_name').order('main_id'))), by = {}; l.forEach((x) => (x.ids || []).concat(x.main_id).forEach((i) => by[i] = x)); return { l, by }; };
 const HID = 'ยอดรวมสาขาและ Area นับรวมทุกคน แต่ไม่แสดงรายบุคคลของ Mgr / Sup และคนที่ลาออกไปแล้ว';
@@ -333,10 +341,10 @@ const shot = async (b, f) => { b.disabled = true; try { await f(); } catch (e) {
 const SNOTE = 'วงแหวน = ผลงานจริง · ขีด = เป้า · สีเขียว = เดือนนี้ · สีส้ม = เดือนก่อน';
 async function pull(p, o) {
   const pr = period(p), q = { p_product: p.id, p_series: o.s, p_area: o.a, p_location: o.l }, pf = back(pr.from), pt = back(pr.to);
-  const [py, pm] = P(pf), mom = async () => Object.fromEntries((await keep('mom' + JSON.stringify([q, o.g, pr.from, pr.to, pf, pt]), () => all(() => sb.rpc('report_mom', args({ ...q, p_group: o.g, p_from: pr.from, p_to: pr.to, p_old_from: pf, p_old_to: pt })).order('key')))).map((x) => [x.key, x])), mon = (f, t, n) => { const z = args({ ...q, p_group: o.g, p_from: f, p_to: t }); return keep((n || 'm') + JSON.stringify(z), () => all(() => sb.rpc(n || 'report_month', z).order('key'))); }, ix = (l) => Object.fromEntries(l.map((x) => [x.key, x.d]));
-  const [cur, old, d1, d2, tot] = await Promise.all([rep({ ...q, p_group: o.g, p_from: pr.from, p_to: pr.to }), rep({ ...q, p_group: o.g, p_from: pf, p_to: pt }), mon(pr.from, pr.to, ''), mon(pf, iso(py, pm, dim(py, pm)), ''), noT(p) ? rep({ ...q, p_group: 'ALL', p_from: pr.from, p_to: pr.to }) : [], ]), yr = !isCare(p) ? [] : adm() ? await rep({ ...q, p_series: 'YEAR', p_group: o.g, p_from: pr.from, p_to: pr.to }) : await (() => { const z = args({ p_product: p.id, p_series: 'YEAR', p_area: o.a, p_location: o.l, p_group: o.g, p_from: pr.from, p_to: pr.to }); return keep('pt' + JSON.stringify(z), () => all(() => sb.rpc('report_part', z).order('key'))); })(), N = 'report_month_den', [e1, e2] = p.target_unit === 'PCT' ? await Promise.all([mon(pr.from, pr.to, N), mon(pf, iso(py, pm, dim(py, pm)), N)]) : [[], []];
-  const A = ix(d1), B = ix(d2), OM = !adm() ? await mom() : Object.fromEntries(old.map((x) => [x.key, x]));
-  const gl = async (l, f, t) => { if (!nR(p) || !['ALL', 'AREA'].includes(o.g) || !l.some((x) => x.target != null)) return {}; const z = args({ ...q, p_group: o.g, p_from: f, p_to: t }); return Object.fromEntries((await keep('gl' + JSON.stringify(z), () => all(() => sb.rpc('report_goal', z).order('key')))).filter((x) => x.have < x.total).map((x) => [x.key, x])); }, [G1, G2] = await Promise.all([gl(cur, pr.from, pr.to), gl(old, pf, pt)]);
+  const [py, pm] = P(pf), mom = async () => Object.fromEntries((await keep('mom' + JSON.stringify([q, o.g, pr.from, pr.to, pf, pt]), () => rb('report_mom', { ...q, p_group: o.g, p_from: pr.from, p_to: pr.to, p_old_from: pf, p_old_to: pt }))).map((x) => [x.key, x])), mon = (f, t, n) => { const z = args({ ...q, p_group: o.g, p_from: f, p_to: t }); return keep((n || 'm') + JSON.stringify(z), () => rb(n || 'report_month', z)); }, ix = (l) => Object.fromEntries(l.map((x) => [x.key, x.d]));
+  const N = 'report_month_den', gl = async (f, t) => { if (!nR(p) || !['ALL', 'AREA'].includes(o.g)) return {}; const z = args({ ...q, p_group: o.g, p_from: f, p_to: t }); return Object.fromEntries((await keep('gl' + JSON.stringify(z), () => rb('report_goal', z))).filter((x) => x.have < x.total).map((x) => [x.key, x])); };
+  const [cur, old, d1, d2, tot, yr, e1, e2, M0, G1, G2] = await Promise.all([rep({ ...q, p_group: o.g, p_from: pr.from, p_to: pr.to }), rep({ ...q, p_group: o.g, p_from: pf, p_to: pt }), mon(pr.from, pr.to, ''), mon(pf, iso(py, pm, dim(py, pm)), ''), noT(p) ? rep({ ...q, p_group: 'ALL', p_from: pr.from, p_to: pr.to }) : [], !isCare(p) ? [] : adm() ? rep({ ...q, p_series: 'YEAR', p_group: o.g, p_from: pr.from, p_to: pr.to }) : (() => { const z = args({ p_product: p.id, p_series: 'YEAR', p_area: o.a, p_location: o.l, p_group: o.g, p_from: pr.from, p_to: pr.to }); return keep('pt' + JSON.stringify(z), () => rb('report_part', z)); })(), p.target_unit === 'PCT' ? mon(pr.from, pr.to, N) : [], p.target_unit === 'PCT' ? mon(pf, iso(py, pm, dim(py, pm)), N) : [], adm() ? null : mom(), gl(pr.from, pr.to), gl(pf, pt)]);
+  const A = ix(d1), B = ix(d2), OM = M0 || Object.fromEntries(old.map((x) => [x.key, x]));
   cur.forEach((x) => { const g = G1[x.key]; if (g) x.gc = [g.have, g.total]; });
   if (aF(p)) [[A, cur, G1], [B, old, G2]].forEach(([z, l, g]) => l.forEach((x) => { if (x.target != null && +x.target > 0 && z[x.key]) z[x.key] = Object.defineProperties({ ...z[x.key] }, { tg: { value: +x.target }, gd: { value: g[x.key] ? g[x.key].d : null } }); }));
   // ไม่มีเป้าระดับนี้ : แท่ง = วันนั้นเป็นกี่ % ของระดับบน รวมทุกวันเท่ากับวงแหวน · ยอดรวมที่ไม่มีเป้า = % ของทั้งเดือน
@@ -393,7 +401,7 @@ function rkTable(p, l, g, k, pr, bn, go, lim) {
   return (R.length ? tb(R.slice(0, lim).map((x, i) => tr(x, i + 1, i >= cut)).join('')) : '<div class="card">ยังไม่มีข้อมูลในช่วงนี้</div>') + (R.length > lim ? `<button class="b" id="rm">แสดงเพิ่ม (เหลืออีก ${nf(R.length - lim)})</button>` : '') + (S.length ? `<details class="loc"><summary><span class="ln"><b>ขายไม่ถึง ${MINQ} เครื่อง</b><span class="mute">${nf(S.length)} คน · ไม่จัดอันดับ</span></span></summary>${tb(S.slice(0, 300).map((x) => tr(x, 0, 0)).join(''))}</details>` : '');
 }
 // Top Hot Model (Product แบบแบรนด์)
-const models = (o) => keep('h' + JSON.stringify(args(o)), () => all(() => sb.rpc('report_models', args(o)).order('amount', { ascending: false }).order('model')));
+const models = (o) => keep('h' + JSON.stringify(args(o)), () => rb('report_models', o));
 const hotL = (l, k) => l.filter((x) => +x.qty > 0 || +x.amount > 0).sort((a, b) => +b[k] - +a[k] || +b.amount - +a.amount || a.model.localeCompare(b.model));
 const hotRow = (p, l, k) => { const R = hotL(l, k), mx = Math.max(adm() ? 1 : 1e-6, +(R[0] || {})[k] || 0), T = l.reduce((a, x) => a + +x[k], 0), S = (x) => T > 0 ? pc(+x[k] / T) : '', Q = (x) => `${nf(x.qty)} ${unit(p)}`, A = (x) => mn(big({ target_unit: 'BAHT' }, +x.amount)); return R.map((x, i) => ({ no: i + 1, name: x.model, sub: S(x), val: k === 'amount' ? A(x) : nf(x.qty), vs: k === 'amount' ? Q(x) : mn(A(x) + ' บาท'), f: Math.max(0, +x[k]) / mx * 100, col: 'ok', tick: null })); };
 function hotDraw(p, l) {
@@ -411,6 +419,7 @@ async function home(m, alive) {
   const pr = period(), H = (p, i) => { const d = D[i], r = d.cur[0] || { num: 0, den: 0, amount: 0, pct: null, target: null }; return [p, r, d.old.ALL, d.a.ALL, d.b.ALL, d.pr, { k: p.id, name: p.name, all: 1, da: d.da.ALL, db: d.db.ALL, mix: isCare(p) ? mixOf(r, d.y.ALL) : null, sub: d.pr.to !== pr.to ? 'ถึง ' + P(d.pr.to)[2] + ' ' + MN[P(d.pr.to)[1] - 1] : '' }]; };
   m.innerHTML = `<header class="row sp"><div><h1>ภาพรวม · ${esc(where)}</h1><div class="mute">สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}</div>${stamp()}</div><div class="row">${mbar()}${AP ? `<select id="ha" hidden>${opt([['', 'ทุก Area']].concat(areas().map((x) => [x, areaT(x)])), st.ha)}</select>` : ''}<button class="b" id="cp">Capture</button>${me.can_export ? `<button class="b go" id="xa">${adm() ? 'Export ตัวเลขเต็ม' : 'Export (%)'}</button>` : ''}</div></header><div class="grid">${L.map((p, i) => card(...H(p, i))).join('')}</div>${NOTE}${L.some(isCare) ? CN : ''}<div id="todo"></div>`;
   if ($('#cp')) $('#cp').onclick = (e) => shot(e.target, () => window.ShopCapture.open({ title: 'ภาพรวม · ' + where, sub: `สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`, cards: L.map((p, i) => snap(...H(p, i))), note: SNOTE, file: `Summary_${pr.to}.png` }));
+  if (AP || areas().length < 2) warm(L, L[0], { g: st.ha || areas().length < 2 ? 'BRANCH' : 'AREA', a: st.ha, l: '' });   // เปิด Dashboard ต่อได้ทันที
   $('#mo').onchange = (e) => { st.m = e.target.value; again(); }; if ($('#xa')) $('#xa').onclick = (e) => act(e.target, () => { st.a = st.ha; st.l = ''; return exportAll({ p_area: st.ha }); }, 'ดาวน์โหลดแล้ว'); if ($('#ha')) $('#ha').onchange = (e) => { st.ha = e.target.value; again(); };
   $$('[data-k]', m).forEach((b) => b.onclick = () => { Object.assign(st, { p: b.dataset.k, s: '', g: st.ha ? 'BRANCH' : 'AREA', a: st.ha, l: '' }); if (areas().length < 2) st.g = 'BRANCH'; go('dash'); });
   if (me.role === 'ADMIN') { const [mi, un, pm, al, cu] = await Promise.all([fileCheck(st.m), unmapped(pr), all(() => sb.from('product_models').select('product_id,model').order('product_id').order('model')), alerts().catch(() => []), keep('cu' + st.m, () => all(() => sb.rpc('care_unpriced', { p_month: st.m }).order('promotion'))).catch(() => [])]); if (!alive()) return;
@@ -420,9 +429,10 @@ async function home(m, alive) {
 
 // ข้อมูลทั้งหมดของหน้า Dashboard หนึ่ง Product (จำไว้ใน memo) : แอปมือถือใช้ตัวเดียวกันโหลด Product ข้างเคียงรอไว้ให้ปัดได้ทันที
 const dashGet = (p, o) => { const w = period(p), sum = (g) => rep({ p_product: p.id, p_series: o.s, p_area: o.a, p_location: o.l, p_group: g, p_from: w.from, p_to: w.to }); return Promise.all([pull(p, o), pull(p, { ...o, g: 'ALL' }), o.g === 'AREA' ? [] : sum('AREA'), o.g !== 'BRANCH' ? sum('BRANCH') : [], isB(p) ? models({ p_product: p.id, p_area: o.a, p_location: o.l, p_from: w.from, p_to: w.to }) : []]); };
-let warmT; function warm(L, p) {
-  clearTimeout(warmT); if (!window.Shell.on) return; const i = L.indexOf(p), id = seq, o = { ...st, s: '' };
-  warmT = setTimeout(async () => { for (const j of [i + 1, i - 1, i + 2]) { const q = L[j]; if (!q) continue; if (id !== seq || document.hidden) return; const w = period(q); try { await (o.g === 'RANK' ? rep({ p_product: q.id, p_series: '', p_area: o.a, p_location: o.l, p_from: w.from, p_to: w.to, p_group: o.rk }) : dashGet(q, o)); } catch (e) { return; } } }, 150);
+let warmT; function warm(L, p, v) {
+  clearTimeout(warmT); if (!window.Shell.on) return; const i = Math.max(0, L.indexOf(p)), id = seq, o = { ...st, s: '', ...v }, Q = L.filter((q) => q !== p || v).sort((a, b) => Math.abs(L.indexOf(a) - i) - Math.abs(L.indexOf(b) - i) || L.indexOf(b) - L.indexOf(a));
+  const one = async () => { for (let q; (q = Q.shift());) { if (id !== seq || document.hidden) return; const w = period(q); try { await (o.g === 'RANK' ? rep({ p_product: q.id, p_series: '', p_area: o.a, p_location: o.l, p_from: w.from, p_to: w.to, p_group: o.rk }) : dashGet(q, o)); } catch (e) { return; } } };
+  warmT = setTimeout(() => { one(); one(); }, v ? 700 : 60);
 }
 
 async function dash(m, alive) {

@@ -5,7 +5,7 @@
 const UA = navigator.userAgent, on = /Android|iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 window.Shell = { on }; if (!on) return;
 // ไฟล์พร้อมแล้ว : iPhone ให้เปิดแผ่นแชร์ได้เฉพาะตอนกดปุ่ม
-window.Shell.file = (name, go) => { const b = el(`<button type="button" class="axb1">${Art.get('xls')}<span>บันทึก / ส่งต่อ<small>${esc(name)}</small></span>${NX}</button>`); b.onclick = () => go().then(close, (e) => { if (e.name === 'AbortError') return; $('small', b).textContent = 'เปิดแผ่นแชร์ไม่สำเร็จ ลองกดอีกครั้ง'; }); sheet('ไฟล์พร้อมแล้ว', [b]); H.classList.add('axfile'); };
+window.Shell.file = (name, go, open1) => { const b = el(`<button type="button" class="axb1">${Art.get('xls')}<span>บันทึก / ส่งต่อ<small>${esc(name)}</small></span>${NX}</button>`); b.onclick = () => go().then(close, (e) => { if (e.name === 'AbortError') return; $('small', b).textContent = 'เปิดแผ่นแชร์ไม่สำเร็จ ลองกดอีกครั้ง'; }); const f = open1 ? el(`<button type="button" class="axb1">${Art.get('files')}<span>เปิดด้วยแอปอื่น เช่น Excel<small>เลือกแอปจากรายการของ iPhone</small></span>${NX}</button>`) : null; if (f) f.onclick = () => { open1(); }; sheet('ไฟล์พร้อมแล้ว', f ? [b, f] : [b]); H.classList.add('axfile'); };
 const H = document.documentElement, $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], Art = window.AppArt; H.classList.add('mob');
 const svg = (p) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DN = svg('<path d="M6 9l6 6 6-6"/>'), NX = svg('<path d="M9 5l7 7-7 7"/>'), BK = svg('<path d="M15 5l-7 7 7 7"/>'), OK = svg('<path d="M5 13l4 4L19 7"/>'), SH = svg('<path d="M12 15V4M8 7.500L12 4l4 3.500M5 12v7h14v-7"/>'), SR = svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>'), RE = svg('<path d="M20 11a8 8 0 10-2.300 6.300M20 4v7h-7"/>');
@@ -85,10 +85,24 @@ function home(m, h) {
   if (U.length) { const s = el(`<section class="card axl hur"><h2 class="axv">${Art.get('help')}ต้องเร่งก่อน</h2></section>`); U.forEach((x) => s.append(go(el(`<button type="button" class="axn">${Art.prod(x.id)}<span><b>${esc(x.n)}</b><small>${esc(x.lack ? 'ขาดอีก ' + x.lack : x.pt)}</small></span><em class="${x.k}">${esc(x.v)}</em>${NX}</button>`), x))); e.after(s); e = s; }
   if (M[1]) e.after(el(`<p class="mute axf0">${esc(M.slice(1).join(' · '))}</p>`));
 }
-let lastS = null;
+let lastS = null, glT = 0;
+// เลื่อนแถบ Product ให้ตัวที่เลือกอยู่กลางจอ : เลื่อนเองทีละเฟรม เพราะ iPhone ทิ้งการเลื่อนแบบนุ่มเมื่อหน้าถูกวาดใหม่ระหว่างทาง
+function glide(s, c) {
+  const id = ++glT; let from = lastS, t0 = 0, wait = 40, held = false;
+  const end = () => { const a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return Math.max(0, Math.min(s.scrollWidth - s.clientWidth, s.scrollLeft + b.left - a.left - (a.width - b.width) / 2)); };
+  const put = (x) => { lastS = x; s.scrollLeft = x; };
+  s.addEventListener('touchstart', () => { held = true; }, { passive: true }); s.addEventListener('scroll', () => { if (held) lastS = s.scrollLeft; }, { passive: true });
+  const step = (now) => {
+    if (id !== glT || held) return; if (!s.isConnected || !s.clientWidth) { if (wait--) requestAnimationFrame(step); return; }
+    if (!t0) { t0 = now; if (from == null) from = end(); }
+    const k = Math.min(1, (now - t0) / 240); put(from + (end() - from) * (1 - (1 - k) ** 3)); if (k < 1) return requestAnimationFrame(step);
+    setTimeout(() => { if (id === glT && !held && s.isConnected) put(end()); }, 350);   // ฟอนต์หรือไอคอนเพิ่งโหลดเสร็จ ตำแหน่งอาจขยับ
+  };
+  if (from != null) s.scrollLeft = from; requestAnimationFrame(step);
+}
 function strip(m, a, g, wh) {
   g.classList.add('axx'); let s = $('.stp', a); const L = $$('button', g); if (!s) { s = el('<div class="stp"></div>'); L.forEach((b, i) => { const n = el(`<button type="button">${wh(b)}<span>${esc(txt(b))}</span></button>`); n.onclick = () => turn(i); s.append(n); }); a.append(s); }
-  const i = L.indexOf(press(g)); if (s.i === i) return i; s.i = i; [...s.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); const c = s.children[i]; if (c) { const to = c.offsetLeft - s.clientWidth / 2 + c.offsetWidth / 2; if (lastS == null) s.scrollLeft = to; else { s.scrollLeft = lastS; s.scrollTo({ left: to, behavior: 'smooth' }); } lastS = s.scrollLeft; s.addEventListener('scroll', () => { lastS = s.scrollLeft; }, { passive: true }); } return i;
+  const i = L.indexOf(press(g)); if (s.i === i) return i; s.i = i; [...s.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); const c = s.children[i]; if (c) { glide(s, c); } return i;
 }
 // ไป Product ข้างเคียง : แผ่นรอของ Product ถัดไปเลื่อนตามนิ้วคู่กับหน้าปัจจุบัน แล้วเปลี่ยนเป็นข้อมูลจริงเมื่อพร้อม (ปกติโหลดรอไว้แล้ว)
 let PG = null, gh = null, turning = false, ghT; const idx = () => PG ? $$('button', PG).indexOf(press(PG)) : -1, bodyOf = () => $('#m > .axbd');
