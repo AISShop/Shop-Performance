@@ -72,3 +72,6 @@ html.mob summary.card:has(>.axv){position:relative;padding:14px 40px 14px 72px;m
 .axst{display:none}.axin .axst{display:block;position:fixed;z-index:5;left:0;right:0;top:0;height:calc(var(--top0) + 5px);background:var(--ink)}html.mob .wrap:has(>#m){background:#f1f5ea;min-height:100dvh}
 /* แผ่น "ไฟล์พร้อมแล้ว" ยังไม่ได้บันทึก จึงไม่ขึ้นข้อความดาวน์โหลดแล้ว · หน้ารูป Capture ไม่ให้ปุ่มอยู่ใต้แถบเวลา */
 .axfile #toast:not(.err){display:none}html.mob .shot{padding-top:calc(var(--top0) + 10px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+
+html.mob .axey{position:relative}html.mob .axey[aria-pressed=true]{background:var(--lime);color:var(--ink)}html.mob .axey[aria-pressed=true] .ic{margin-bottom:9px}.axey i{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-style:normal;font-size:11px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+html.mob .ahr:has(.axey){gap:6px}html.mob .ahr:has(.axey) .aht b{font-size:21px}html.mob .ahr:has(.axey) .axp{padding:0 10px;gap:4px;font-size:13.500px}

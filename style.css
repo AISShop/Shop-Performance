@@ -202,3 +202,7 @@ html.dock #m{max-width:100%;min-width:0}html.dock #m .f{min-width:0;max-width:10
 @media(max-width:860px) and (min-height:481px){.login.half:has(#pn) .la{height:calc(100% - 98px - env(safe-area-inset-top,0px))!important;-webkit-mask-image:linear-gradient(transparent,#000 12%);mask-image:linear-gradient(transparent,#000 12%)}}
 @media(max-width:860px) and (min-height:601px) and (max-height:710px){.login.half:has(#pn) .hero>div:last-child{display:none}.login.half:has(#pn) .la{height:100%!important}}
 @media(min-width:600px) and (max-width:860px) and (min-height:900px){.login.half:has(#pn) .hero{max-height:none}.login.half:has(#pn) form{padding-bottom:7vh}}
+
+/* ลูกตาแสดง / ซ่อนยอดเงิน */
+.ey{cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-8px 0;padding:8px 0 8px 8px;white-space:nowrap;border-radius:8px}.ey .ic{display:block;width:17px;height:17px;flex:none;opacity:.75}.ey:focus-visible{outline:2px solid var(--lime)}
+.eyb{margin-left:auto;display:inline-flex;align-items:center;gap:8px}.eyb .ic{display:block;width:19px;height:19px}.eyb i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
