@@ -199,12 +199,23 @@ function eyeBar(m) {
   const n = document.createElement('button'); n.id = 'eye'; n.className = 'b eyb'; n.dataset.eye = ''; n.dataset.on = eye; n.setAttribute('aria-pressed', !!eye); n.innerHTML = eyeS() + `<span>${eye ? 'ซ่อนตัวเลข' : 'แสดงตัวเลข'}</span>${eye ? `<i data-eyl>${eyeL()}</i>` : ''}`;
   if (b) b.replaceWith(n); else { const x = $(':scope > .row, :scope > label.row', h); if (x && x.matches('div')) x.prepend(n); else if (x) x.before(n); else h.append(n); }
 }
-async function eyeSet(on) {
-  if (eyeB || !adm()) return; eye = on ? 1 : 0; eyeT = on ? Date.now() + eyeMin() * 6e4 : 0; const m = $('#m'); if (!m || !EYP.includes(page)) return; eyeB = true;
-  const y = scrollY, L = $$('details.loc', m), O = new Set(L.filter((x) => x.open).map((x) => x.dataset.loc)); quiet = true; try { await run(++seq, PAGES[page][1], 1); } finally { quiet = false; eyeB = false; }
-  if (L.length) $$('details.loc', m).forEach((x) => { x.open = O.has(x.dataset.loc); }); scrollTo(0, y);
+// จุดที่กด (หรือการ์ด / แถวบนสุดที่เห็นอยู่) ต้องอยู่ที่เดิมบนจอ แม้การ์ดด้านบนจะสูงขึ้นหรือเตี้ยลง
+function eyeHold(m, at) {
+  const S = 'tr,.card,.rk li', see = (x) => { const q = x.getBoundingClientRect(); return q.height > 0 && q.bottom > 90 && q.top < innerHeight; };
+  let E = at && m.contains(at) && !at.closest('header,.ahd') && at.closest(S); if (!E && scrollY > 40) { const L = $$(S, m).filter(see); E = L.find((x) => x.getBoundingClientRect().top >= 60) || L.pop(); }
+  const y = scrollY; if (!E) return () => { if (scrollY !== y) scrollTo(0, y); };
+  const K = E.matches('.card') && E.dataset.k, k = K && $$('.card[data-k]', m).filter((x) => x.dataset.k === K).length === 1 ? K : '', q = E.tagName === 'TR' ? 'tr' : E.matches('.card') ? '.card' : '.rk li', find = () => k ? $$('.card[data-k]', m).find((x) => x.dataset.k === k) : $$(q, m)[n], n = $$(q, m).indexOf(E), t = E.getBoundingClientRect().top;
+  return () => { const x = find(); if (!x) return scrollTo(0, y); const d = x.getBoundingClientRect().top - t; if (Math.abs(d) > 1) scrollBy(0, d); };
 }
-const eyeHit = (e) => { const x = e.target.closest && e.target.closest('[data-eye]'); if (!x || (e.type === 'keydown' && (x.tagName === 'BUTTON' || !['Enter', ' '].includes(e.key)))) return; e.preventDefault(); e.stopPropagation(); eyeSet(!eye); };
+let rkLim = 100;
+async function eyeSet(on, at) {
+  if (eyeB || !adm()) return; eye = on ? 1 : 0; eyeT = on ? Date.now() + eyeMin() * 6e4 : 0; const m = $('#m'); if (!m || !EYP.includes(page)) return; eyeB = true;
+  const back = eyeHold(m, at), rv = ($('.rk', m) || { dataset: {} }).dataset.v, D = $$('details', m).map((x) => x.open), X = $$('.seg,.tabs,.tw', m).map((x) => x.scrollLeft); m.style.minHeight = m.offsetHeight + 'px'; quiet = true; try { await run(++seq, PAGES[page][1], 1); } finally { quiet = false; eyeB = false; }
+  const L = $$('details', m), H = $$('.seg,.tabs,.tw', m); if (L.length === D.length) L.forEach((x, i) => { if (x.open !== D[i]) x.open = D[i]; }); if (H.length === X.length) H.forEach((x, i) => { if (X[i]) x.scrollLeft = X[i]; });
+  if (rv === '1' && $('[data-rt="1"]', m)) $('[data-rt="1"]', m).click();   // แท็บ ต้องช่วยก่อน ที่เลือกไว้
+  m.style.minHeight = ''; back(); const y = scrollY; requestAnimationFrame(() => { if (Math.abs(scrollY - y) < 2) back(); });
+}
+const eyeHit = (e) => { const x = e.target.closest && e.target.closest('[data-eye]'); if (!x || (e.type === 'keydown' && (x.tagName === 'BUTTON' || !['Enter', ' '].includes(e.key)))) return; e.preventDefault(); e.stopPropagation(); eyeSet(!eye, x); };
 document.addEventListener('click', eyeHit, true); document.addEventListener('keydown', eyeHit, true);
 setInterval(() => { if (!eye) return; if (Date.now() >= eyeT) return eyeSet(0); const t = eyeL(); $$('[data-eyl]').forEach((x) => { if (x.firstChild) x.firstChild.nodeValue = t; }); }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && eye && window.Shell.on) eyeSet(0); });   // ออกจากแอป = ซ่อนทันที
@@ -430,9 +441,9 @@ async function dash(m, alive) {
   if (!quiet) { m.innerHTML = head('กำลังโหลด…'); wire(); }
   if (st.g === 'RANK') {
     if (st.rk === 'STAFF' && !me.see_person) st.rk = 'BRANCH'; const pr = period(p), g = st.rk, q = { p_product: p.id, p_series: st.s, p_area: st.a, p_location: st.l, p_from: pr.from, p_to: pr.to }, l = await rep({ ...q, p_group: g }); warm(L, p); const NZ = g === 'STAFF' ? await noSale(l, st.a, st.l, pr.to) : []; if (!alive()) return; share(l, { den: l.reduce((x, y) => x + +y.den, 0) });
-    const O = rkOpts(p, l), G = g === 'AREA' ? [] : [['BRANCH', 'สาขา']].concat(me.see_person ? [['STAFF', 'พนักงาน']] : []), go = g === 'AREA' || (g === 'BRANCH' && me.see_person), k = O.some((x) => x[0] === st.rs) ? st.rs : rkKey(p, l); let lim = 100;
+    const O = rkOpts(p, l), G = g === 'AREA' ? [] : [['BRANCH', 'สาขา']].concat(me.see_person ? [['STAFF', 'พนักงาน']] : []), go = g === 'AREA' || (g === 'BRANCH' && me.see_person), k = O.some((x) => x[0] === st.rs) ? st.rs : rkKey(p, l); let lim = eyeB ? rkLim : 100; rkLim = lim;
     m.innerHTML = head(`สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`) + `<div class="rc">${G.length > 1 ? `<div class="row"><span class="mute">จัดอันดับ</span>${seg(G, g, 'rg')}</div>` : ''}<div class="row"><span class="mute">เรียงตาม</span>${seg(O, k, 'rs')}</div><span class="row re">${l.filter(used).length > 1 ? '<button class="b" id="cp">Capture</button>' : ''}${me.can_export ? `<button class="b go" id="ex">Export ${esc(p.name)}</button>` : ''}</span></div><div id="rl" class="sec"></div>`; wire();
-    const draw = () => { $('#rl').innerHTML = rkTable(p, l, g, k, pr, bn, go, lim) + (NZ.length ? `<div class="card">${nzBox(p, NZ, st.l ? null : (x) => bn(x.location_code))}</div>` : ''); if ($('#rm')) $('#rm').onclick = () => { lim += 300; draw(); }; $$('tr[data-rk]', m).forEach((b) => b.onclick = () => { Object.assign(st, g === 'AREA' ? { a: b.dataset.rk, l: '', rk: 'BRANCH' } : { l: b.dataset.rk, rk: 'STAFF' }); again(); scrollTo(0, 0); }); }; draw();
+    const draw = () => { $('#rl').innerHTML = rkTable(p, l, g, k, pr, bn, go, lim) + (NZ.length ? `<div class="card">${nzBox(p, NZ, st.l ? null : (x) => bn(x.location_code))}</div>` : ''); if ($('#rm')) $('#rm').onclick = () => { lim += 300; rkLim = lim; draw(); }; $$('tr[data-rk]', m).forEach((b) => b.onclick = () => { Object.assign(st, g === 'AREA' ? { a: b.dataset.rk, l: '', rk: 'BRANCH' } : { l: b.dataset.rk, rk: 'STAFF' }); again(); scrollTo(0, 0); }); }; draw();
     $$('[data-rg]', m).forEach((b) => b.onclick = () => { st.rk = b.dataset.rg; again(); }); $$('[data-rs]', m).forEach((b) => b.onclick = () => { st.rs = b.dataset.rs; again(); });
     if ($('#cp')) $('#cp').onclick = (e) => shot(e.target, () => { const wh = st.l ? bn(st.l) : st.a ? areaT(st.a) : root, sn = st.s ? ' ' + (ss.find((x) => x.code === st.s) || {}).name : ''; return window.ShopCapture.open({ title: `${p.name}${sn} · Rank ${g === 'AREA' ? 'Area' : g === 'STAFF' ? 'พนักงาน' : 'สาขา'} · ${wh}`, sub: `สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`, cards: [], ranks: snapRank(p, l, g, k, pr, bn), note: l.some((x) => x.target != null) ? (isR(p) ? 'แถบเต็ม = ถึงเป้า' : 'ขีดบนแถบ = เป้า') : '', file: `Rank_${p.name.replace(/[^\w\u0E00-\u0E7F]+/g, '_')}_${g}_${pr.to}.png` }); });
     if ($('#ex')) $('#ex').onclick = (e) => act(e.target, () => exportProduct(p, pr.from, pr.to), 'ดาวน์โหลดแล้ว'); return;
