@@ -8,7 +8,7 @@ const MORE = svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="
 const fit = () => H.classList.toggle('dock', mq.matches); fit(); mq.addEventListener('change', () => { fit(); sheet(false); });
 const set = (k) => { H.dataset.dock = L.some((x) => x[0] === k) ? k : 'WHITE'; };
 // อ่านเมนูจาก nav : ชื่อ ไอคอน และตัวเลขเตือน
-const read = (b) => { const i = $('.bdg', b), n = i && !i.hidden ? i.textContent.trim() : ''; return { b, k: b.dataset.go || b.dataset.acc, ic: ($('.ic', b) || {}).outerHTML || '', t: [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim(), n, on: b.getAttribute('aria-current') === 'page' }; };
+const read = (b) => { const i = $('.bdg', b), n = i && !i.hidden ? i.textContent.trim() : ''; return { b, k: b.dataset.go || b.dataset.acc, ic: ($('.ic', b) || {}).outerHTML || '', t: [...b.childNodes].filter((x) => x.nodeType === 3 || x.className === 'pcx').map((x) => x.textContent).join('').trim(), n, on: b.getAttribute('aria-current') === 'page' }; };
 const art = (k, i) => (window.Shell && window.Shell.on && window.AppArt.get(k)) || i;
 const items = () => $$('nav [data-go]').map(read), em = (n) => n ? `<em>${n}</em>` : '';
 let last = null;
