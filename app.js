@@ -41,7 +41,8 @@ const goalAt = (p, g) => g === 'ALL' ? !(me.self && !goalAt(p, 'STAFF')) : !noT(
 const upT = (g, x) => me.self || g === 'STAFF' ? 'สาขา' : g === 'BRANCH' ? (allV() || myS('AREA').includes(x.area) ? areaT(x.area) : 'พื้นที่') : me.role === 'ADMIN' || allV() ? 'ทั่วประเทศ' : 'พื้นที่';
 const ofT = (x) => 'ของ' + (/^[ก-๙]/.test(x.up || '') ? '' : ' ') + (x.up || '');
 async function portion(l, o) {
-  const p = products.find((x) => x.id === o.p_product), g = o.p_group; if (!p || !l.length || !g || goalAt(p, me.self && g !== 'ALL' ? 'STAFF' : g)) return l;
+  const p = products.find((x) => x.id === o.p_product), g = o.p_group; if (!p || !g || goalAt(p, me.self && g !== 'ALL' ? 'STAFF' : g)) return l;
+  if (!l.length) return g === 'ALL' ? [{ key: 'ALL', label: 'รวม', den: 0, num: 0, amount: 0, paid: 0, pct: null, target: null, target_unit: p.target_unit, atr: null, po: 1, share: 0, up: 'สาขา', ...(noM(p) || (p.target_unit === 'PCT' && !me.dev) ? { hid: 1, qd: null, qa: null } : {}) }] : l;   // ยังไม่มียอด = 0% ของสาขา
   const S = Object.fromEntries((await all(() => sb.rpc('report_share', args({ p_product: o.p_product, p_from: o.p_from, p_to: o.p_to, p_group: g, p_series: o.p_series, p_location: o.p_location, p_area: o.p_area })).order('key'))).map((x) => [x.key, +x.share || 0]));
   return l.map((x) => ({ ...x, po: 1, share: S[x.key] || 0, up: upT(g, x), atr: x.pct, pct: null, target: null }));
 }
