@@ -26,14 +26,14 @@ window.PersonPage = async function (m, alive, K) {
   // คนที่ขายในสาขานี้แต่รายชื่ออยู่สาขาอื่น นับรวมด้วย
   const has = new Set(P0.map((x) => x.id)); D.forEach((x) => x.rows.forEach((r) => { const id = r.key.slice(0, r.key.lastIndexOf('@')); if (!has.has(id)) { has.add(id); P0.push({ id, label: r.label, pin: r.pin, tp: r.tp || '', rm: r.rm || '' }); } }));
   P0.sort((a, b) => a.label.localeCompare(b.label)); const N = P0.length;
-  D.forEach((x) => { const { p, rows } = x; x.key = K.rkKey(p, rows); x.rank = K.ranked(p, rows, 'STAFF', x.key).map((r) => r.key); x.sum = rows.reduce((a, r) => a + +r.den, 0); });
+  D.forEach((x) => { const { p, rows } = x; x.key = K.rkKey(p, rows); x.rank = K.ranked(p, rows, 'STAFF', x.key).map((r) => r.key); x.v = (r) => K.aM(p) ? +r.amount : +r.den; x.sum = rows.reduce((a, r) => a + x.v(r), 0); });
   const pct = (p) => p.target_unit === 'PCT';
   // หนึ่งการ์ดของหนึ่งคน
   const one = (x, u) => {
     const { p, d, b } = x, k = u.id + '@' + st.l, r = d.cur.find((q) => q.key === k) || { key: k, num: 0, den: 0, amount: 0, paid: 0, pct: null, target: pct(p) && b ? b.target : null, share: 0, ...(me.dev ? {} : { hid: 1, lack: 0 }) }, o = { k, name: p.name, base: 'สาขา', da: d.da[k], db: d.db[k], mix: K.isCare(p) ? K.mixOf(r, d.y[k]) : null, stop: 1 }, w = K.view(p, r, d.old[k], d.pr, o), c = K.calc(p, r, d.old[k], d.pr), i = x.rank.indexOf(k);
-    if (K.nR(p) && c.pct == null) { const s = x.sum > 0 ? +r.den / x.sum : 0; w.pill = null; w.d = { ...w.d, f: s * 100, col: 'ok' }; w.st = [['สัดส่วน', K.pc(s) + ' ของสาขา']].concat(w.st.filter(Boolean)); }
+    if (K.nR(p) && c.pct == null) { const s = x.sum > 0 ? x.v(r) / x.sum : 0; w.pill = null; w.d = { ...w.d, f: s * 100, col: 'ok' }; w.st = [['สัดส่วน', K.pc(s) + ' ของสาขา']].concat(w.st.filter(Boolean)); }
     if (pct(p) && r.pct == null) w.pill = ['ยังไม่มียอดเครื่อง', 'mute'];
-    w.st = w.st.filter((q) => q && !(q[0] === 'MoM' && c.mom == null)).concat([pct(p) ? ['เฉลี่ยสาขา', b && b.pct != null ? K.pv(p, +b.pct) : '–'] : ['เฉลี่ยต่อคน', N ? nf(x.sum / N, 1) + ' ' + K.unit(p) : '–'], ['อันดับในสาขา', i >= 0 ? `${i + 1} / ${x.rank.length}` : pct(p) && +r.den ? `ขายไม่ถึง ${K.MINQ} เครื่อง` : '–']]);
+    w.st = w.st.filter((q) => q && !(q[0] === 'MoM' && c.mom == null)).concat([pct(p) ? ['เฉลี่ยสาขา', b && b.pct != null ? K.pv(p, +b.pct) : '–'] : ['เฉลี่ยต่อคน', N ? K.aM(p) ? K.bT(Math.round(x.sum / N)) : nf(x.sum / N, 1) + ' ' + K.unit(p) : '–'], ['อันดับในสาขา', i >= 0 ? `${i + 1} / ${x.rank.length}` : pct(p) && +r.den ? `ขายไม่ถึง ${K.MINQ} เครื่อง` : '–']]);
     return { a: [p, r, d.old[k], d.a[k], d.b[k], d.pr, { ...o, w }], p, r, k: pct(p) && c.t && c.pct != null ? c.pct / c.t : null, t: pct(p) && r.target != null, sm: i < 0 };
   };
   const sumOf = (u) => { const C = D.map((x) => one(x, u)), T = C.filter((c) => c.t), R = T.filter((c) => c.k != null && !c.sm).sort((a, b) => b.k - a.k), low = R[R.length - 1]; return { C, T, hit: T.filter((c) => c.k >= 1).length, best: R[0] && (R[0].k >= 1 || R.length > 1) ? R[0].p.name : '–', low: low && low.k < 1 ? low.p.name : low ? 'ถึงเป้าครบ' : '–' }; };
