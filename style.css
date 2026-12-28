@@ -236,3 +236,4 @@ html.pc nav .pcn .bdg{position:absolute;top:4px;left:calc(50% + 6px);margin:0;mi
 .hmd summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}#brb{display:flex;flex-direction:column;gap:16px}html.mob #brb{gap:14px}.bb i{transition:width .3s}.hml{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}.hml span{display:flex;align-items:center;gap:6px}.hml .hc{width:16px;height:16px;padding:0;border-radius:5px}
 @media(max-width:560px){.hmt button,.hn{font-size:11.5px}.hmt th i{display:block;margin:0;line-height:1;height:9px}.hmt tr:first-child button{font-size:10px;letter-spacing:-.2px}.hmt th:first-child{width:24%}.hmt td{padding:2px 1.5px}.hc{font-size:12px;padding:7px 0}.br{grid-template-columns:30px 68px minmax(0,1fr) 52px;gap:8px}.bi{width:30px;height:30px}}
 #m.still>*{animation:none!important}
+.atr.r1 span{font-size:10.5px;letter-spacing:.9px}
