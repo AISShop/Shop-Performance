@@ -19,8 +19,12 @@ function openIn(blob, name) {
 async function save(blob, name, tapped) {
   const go = native(blob, name); if (!go) return link(blob, name);
   if (tapped) return go().catch((e) => { if (e.name !== 'AbortError') throw e; });
-  // แผ่นแชร์จากเว็บของ iPhone ไม่แสดงแอป Excel และ Excel ไม่รับลิงก์จากเว็บนอก OneDrive / SharePoint จึงเปิดไฟล์ในกรอบซ่อนให้ iPhone ขึ้นปุ่ม เปิดใน "Excel"
-  window.Shell.file(name, go, /\.xlsx$/i.test(name) ? () => openIn(blob, name) : null);
+  // แผ่นแชร์จากเว็บของ iPhone ไม่แสดงแอป Excel : ฝากไฟล์ชั่วคราว (ฟังก์ชัน xl อายุ 2 นาที) แล้วสั่ง Excel เปิด iPhone จะขึ้น pop up เปิดใน "Excel" · ถ้าฝากไม่ได้ใช้กรอบซ่อนแบบเดิม
+  const X = /\.xlsx$/i.test(name) && window.SaveFile.up; let ready = null;
+  window.Shell.file(name, go, X ? async (say) => {
+    if (!ready || Date.now() > ready.end) { say('กำลังเตรียมไฟล์…'); try { const r = await X(blob, name); ready = { u: r.url, end: Date.now() + (r.ttl - 15) * 1000 }; } catch (e) { say(''); return openIn(blob, name); } }
+    const a = document.createElement('a'); a.href = 'ms-excel:ofv|u|' + ready.u; document.body.append(a); a.click(); a.remove(); say('ถ้า pop up ไม่ขึ้น กดปุ่มนี้อีกครั้ง');
+  } : null);
 }
-window.SaveFile = { save, native: (b, n) => !!native(b, n) };
+window.SaveFile = { save, up: null, native: (b, n) => !!native(b, n) };
 })();
