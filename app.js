@@ -254,7 +254,7 @@ const stamp = () => `<div class="mute">${info.daily ? `ข้อมูลขา�
 // ---------- การ์ดวงแหวน ----------
 const isR = (p) => p.method === 'TYPE_ATTACH';   // อัตราส่วนต่อ 1 เครื่อง (Accessory 1:x) เทียบเป้า 1:3
 const r1 = (v) => '1:' + String(+(+v).toFixed(2)), pv = (p, v) => isR(p) ? r1(v) : pc(v), aT = (p) => isR(p) ? 'เครื่อง : Accessory' : '%ATR';
-const isPc = (p) => p.target_unit === 'PCT';   // วัด %ATR (รวมตัวใหม่ในอนาคต) : แท่งและเลขเหนือแท่ง = %ATR ทุกคนเห็น · ใต้แท่ง = จำนวน เฉพาะตอน Admin เปิดลูกตา
+const isPc = (p) => p.target_unit === 'PCT';   // วัด %ATR (รวมตัวใหม่ในอนาคต) : แท่งและเลขเหนือแท่ง = %ATR ทุกคนเห็น · ใต้แท่ง = จำนวน เฉพาะตอน Admin เปิดลูกตา ยกเว้น Product ที่ตั้ง open_unit (Trade-in) เห็นทุกคนตลอด
 const isB = (p) => p.method === 'BRAND';   // นับตามแบรนด์ (Link Up) : ไม่มีเป้า วัดจำนวนชิ้น มี Top Hot Model
 const noT = (p) => p.method === 'ORDER_PREFIX' || isB(p);   // ไม่มีเป้า แสดงยอดและสัดส่วนของยอดรวม
 // กฎเดียวทุกหน้า : จอแสดง % เสมอ · ตัวเลขจริง (เงินและจำนวน) Admin กดลูกตาก่อนจึงเห็น · ผู้ใช้อื่นเป็น XXX
@@ -293,8 +293,8 @@ function dayS(p, a, b, pr, da, db) {
   const top = (z, lo) => Math.max(lo, ...z.map((x) => x || 0)), own = rt && !rb, mx = rt ? rb ? Math.max(top(v, .01), top(w, .01)) : top(v, .01) : Math.max(top(v, cz ? .001 : 1), top(w, cz ? .001 : 1)), mw = own ? top(w, cz ? .0001 : 1) : mx;
   const last = v.reduce((a, x, i) => x ? i : a, -1), rg = (x) => isR(p) ? (+x).toFixed(1) : (x * 100).toFixed(x >= .9995 ? 0 : 1), g = (x) => x == null ? '' : rt ? rg(x) : rel ? '' : ct ? (x * 100).toFixed(1) : aM(p) ? (x < 0 ? '-' : '') + (Math.abs(x) >= 1e6 ? (Math.abs(x) / 1e6).toFixed(1) + 'M' : kM(Math.abs(x))) : nf(x);
   const at = rt ? v.map((x) => x == null ? '' : isR(p) ? rg(x) : rg(x) + '%') : null, cnt = (z, k, x) => z && z[k] != null ? nf(z[k]) : x == null ? '' : '0';
-  const lo = !rt ? v.map(g) : eye ? l.map((d, i) => cnt(a, d, v[i])) : null, lw = !hasB ? null : !rt ? (rel ? null : w.map(g)) : eye ? w.map((x, i) => i < pn ? cnt(b, pk(i), x) : '') : null;
-  return { m, n, l, v, w, hasB, mx, mw, last, g, at, lo, lw, pct1: ct ? cu : '', un: ct ? ` (% ${cu})` : rel ? ' (เทียบวันที่ขายสูงสุด)' : rt ? (isR(p) ? ' (ชิ้นต่อ 1 เครื่อง)' : ' (%ATR)') + (eye ? ` · ใต้แท่ง = ${isCare(p) ? 'แพ็ก' : isR(p) ? 'ชิ้น' : 'รายการ'}` : '') + (hasB && own ? ` · เส้น = ${MN[pm - 1]}` : '') : nR(p) ? ' (บาท)' : '' };
+  const lo = !rt ? v.map(g) : eye || p.open_unit ? l.map((d, i) => cnt(a, d, v[i])) : null, lw = !hasB ? null : !rt ? (rel ? null : w.map(g)) : eye ? w.map((x, i) => i < pn ? cnt(b, pk(i), x) : '') : null;
+  return { m, n, l, v, w, hasB, mx, mw, last, g, at, lo, lw, pct1: ct ? cu : '', un: ct ? ` (% ${cu})` : rel ? ' (เทียบวันที่ขายสูงสุด)' : rt ? (isR(p) ? ' (ชิ้นต่อ 1 เครื่อง)' : ' (%ATR)') + (lo ? ` · ใต้แท่ง = ${isCare(p) ? 'แพ็ก' : isR(p) ? 'ชิ้น' : 'รายการ'}` : '') + (hasB && own ? ` · เส้น = ${MN[pm - 1]}` : '') : nR(p) ? ' (บาท)' : '' };
 }
 function spark(p, a, b, pr, da, db) {
   const { m, n, l, v, w, hasB, mx, mw, last, g, at, lo, lw, un, pct1 } = dayS(p, a, b, pr, da, db), t = (x) => pct1 ? g(x) + '% ' + pct1 : !g(x) ? mn('') : at ? isR(p) ? '1:' + g(x) : '%ATR ' + g(x) + '%' : g(x);
