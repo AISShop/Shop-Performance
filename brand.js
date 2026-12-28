@@ -36,7 +36,7 @@ window.BrandPage = async function (m, alive, K) {
     const D = $('#brb', m), e0 = sel && $(sel, D), y0 = e0 && e0.getBoundingClientRect().top; D.style.minHeight = D.offsetHeight + 'px'; D.innerHTML = html(); D.style.minHeight = '';
     const e1 = sel && $(sel, D); if (e1 && y0 != null) scrollBy(0, e1.getBoundingClientRect().top - y0); if (e1 && e1.focus) e1.focus({ preventScroll: true }); bind(D);
   };
-  const go = async (sel) => { try { if (!await load()) return; } catch (e) { return K.toast('โหลดไม่สำเร็จ ลองอีกครั้ง', 1); } draw(sel); const c = $('.crumb', m), x = document.createElement('div'); x.innerHTML = K.crumb(); if (c) c.replaceWith(x.firstElementChild); wire(); $('#lc').value = st.l; tail(); };
+  const go = async (sel) => { try { if (!await load()) return; } catch (e) { return K.toast('โหลดไม่สำเร็จ ลองอีกครั้ง', 1); } draw(sel); const c = $('.crumb', m), x = document.createElement('div'); x.innerHTML = K.crumb(); if (c) c.replaceWith(x.firstElementChild); const mn = $('.mns', m); if (mn) mn.textContent = K.sum(); wire(); $('#lc').value = st.l; tail(); };
   // เปลี่ยน Area : แถบ Area ด้านบนต้องเปลี่ยนด้วย จึงวาดทั้งหน้า แต่ไม่ขึ้นหน้ากำลังโหลด ไม่เล่นภาพเคลื่อนไหว และไม่เลื่อนจอ
   const still = async () => { const y = scrollY; m.classList.add('still'); await K.soft(); scrollTo(0, y); setTimeout(() => m.classList.remove('still'), 500); };
   const tail = () => { $('#lc').onchange = (e) => { st.l = e.target.value; go(); }; $$('[data-cr]', m).forEach((b) => b.onclick = () => { st.l = ''; if (b.dataset.cr || !st.a) return go(); st.a = ''; still(); }); };
