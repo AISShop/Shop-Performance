@@ -548,7 +548,8 @@ async function report(m, alive) {
 async function exportRaw(kind, a, b, area, every, tick) {
   if (!a || !b || b < a) throw new Error('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม'); const D = []; for (let d = a; d <= b; d = addD(d, 1)) D.push(d); if (D.length > 31) throw new Error('เลือกได้ครั้งละไม่เกิน 31 วัน');
   await script('vendor/xlsx.js'); const X = window.XLSX, W = X.utils.book_new(), B = Object.fromEntries(branches.filter((x) => (x.status === 'ACTIVE' || x.status === 'CLOSED') && (!area || x.area === area)).map((x) => [x.code, x])), ser1 = (s) => s ? (Date.parse(s.slice(0, 10) + 'T00:00:00Z') / 864e5) + 25569 : null;
-  const add = (name, H, rows, w, ix, fmt) => { rows.forEach((x) => ix.forEach((i) => x[i] = ser1(x[i]))); const ws = X.utils.aoa_to_sheet([H].concat(rows), { dense: true }), R = ws['!data'] || ws; for (let i = 1; i <= rows.length; i++) ix.forEach((c) => { const q = R[i] && R[i][c]; if (q) q.z = fmt; }); ws['!cols'] = w.map((x) => ({ wch: x })); ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: H.length - 1 } }) }; X.utils.book_append_sheet(W, ws, name); };
+  const SZ = [];
+  const add = (name, H, rows, w, ix, fmt) => { rows.forEach((x) => ix.forEach((i) => x[i] = ser1(x[i]))); const ws = X.utils.aoa_to_sheet([H].concat(rows), { dense: true }), R = ws['!data'] || ws; for (let i = 1; i <= rows.length; i++) ix.forEach((c) => { const q = R[i] && R[i][c]; if (q) q.z = fmt; }); ws['!cols'] = w.map((x) => ({ wch: x })); ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: H.length - 1 } }) }; X.utils.book_append_sheet(W, ws, name); SZ.push([rows.length + 1, w]); };
   const SM = await staffM(b), tpOf = (i) => (SM.by[String(i || '').toLowerCase()] || {}).tag || '';
   let msg;
   if (kind === 'DT') {
@@ -568,7 +569,7 @@ async function exportRaw(kind, a, b, area, every, tick) {
       C.map((x) => [x.location_code, noA(B[x.location_code].name), x.imei, x.brand, x.model, x.price === null ? null : +x.price, x.order_date, (x.staff_id || '').toUpperCase(), x.promotion, x.duration, x.order_num, B[x.location_code].area || '', x.deleted ? 'ไม่นับ (ลบแล้ว)' : x.excluded_reason ? 'ไม่นับ (เครื่องถูกยกเลิก)' : 'นับ', tpOf(x.staff_id)]), [13, 34, 20, 14, 28, 21, 20, 16, 44, 18, 20, 8, 24, 17], [6], 'yyyy-mm-dd');
     msg = `Care Plus ${nf(C.length)} แถว`;
   }
-  const fn = `${kind === 'DT' ? 'DT' : 'Care_Plus'}_${area ? 'Area_' + area + '_' : ''}${a}_${b}.xlsx`; await window.SaveFile.save(new Blob([X.write(W, { type: 'array', bookType: 'xlsx', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fn); logEv('EXPORT', fn);
+  const fn = `${kind === 'DT' ? 'DT' : 'Care_Plus'}_${area ? 'Area_' + area + '_' : ''}${a}_${b}.xlsx`; await window.SaveFile.save(new Blob([window.Watermark.raw(X.write(W, { type: 'array', bookType: 'xlsx', compression: true }), X, SZ)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fn); logEv('EXPORT', fn);
   return msg;
 }
 
