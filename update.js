@@ -10,16 +10,15 @@ const M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', '�
 const nice = (v) => { const m = /^(\d{4})(\d\d)(\d\d)(\w*)$/.exec(v); return m && M[m[2] - 1] ? `${+m[3]} ${M[m[2] - 1]} ${m[1]}${m[4] ? ' · ' + m[4].toUpperCase() : ''}` : v; };
 let box = null, tm = 0, last = 0, later = 0, dirty = false;
 const shut = () => { if (!box) return; const b = box; box = null; clearTimeout(tm); b.classList.remove('on'); setTimeout(() => b.remove(), RD ? 0 : 260); };
-function pop(done, html) {
-  shut(); const d = document.createElement('div'); d.className = 'upd' + (done ? ' ok' : ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'updt');
-  const ic = done ? '<path d="M15 25.5l6.5 6.5L34 18"/>' : '<path d="M24 34V15M15.5 23L24 14.500l8.500 8.500"/>';
-  d.innerHTML = `<div class="updc"><div class="updh">${'<i></i>'.repeat(8)}<svg viewBox="0 0 48 48" aria-hidden="true">${ic}</svg></div><h2 id="updt">${done ? 'New Version Updated' : 'New Version'}</h2>${html}</div>`;
+function pop(done, sub, html) {
+  shut(); const d = document.createElement('div'); d.className = 'upd' + (done ? ' ok' : ''); d.setAttribute('role', done ? 'status' : 'alertdialog'); d.setAttribute('aria-label', done ? 'New Version Updated' : 'New Version');
+  d.innerHTML = `<div class="updc"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${done ? 'M15 25.5l6.5 6.5L34 18' : 'M24 34V15M15.5 23L24 14.5l8.5 8.5'}"/></svg><span><b>${done ? 'New Version Updated' : 'New Version'}</b><small>${sub}</small></span>${html || ''}</div>`;
   document.body.append(d); box = d; void d.offsetWidth; d.classList.add('on'); return d;
 }
 // ---------- โหลดตัวใหม่ ----------
 async function load(v) {
   const c = $('nav [aria-current][data-go]'); st(S, 'sp_back', c ? c.dataset.go : null); st(L, 'sp_try', { v, t: Date.now() });
-  if (box) { $('.updp', box).textContent = 'กำลังอัปเดต…'; box.querySelectorAll('button').forEach((b) => b.disabled = true); }
+  if (box) { $('small', box).textContent = 'กำลังอัปเดต…'; box.querySelectorAll('button').forEach((b) => b.disabled = true); }
   try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) { /* เน็ตหลุด โหลดใหม่ตามปกติ */ }
   if (window.Pin) window.Pin.hand(); location.reload();
 }
@@ -27,9 +26,10 @@ async function load(v) {
 const busy = () => !dispatchEvent(new Event('beforeunload', { cancelable: true })) || document.body.style.overflow === 'hidden' || !!$('dialog[open]');
 const typing = () => { const e = document.activeElement; return dirty || (!!e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
 function offer(v) {
-  const hold = typing(), d = pop(0, `<p>มีเวอร์ชันใหม่พร้อมใช้งาน</p><span class="updv">${nice(v)}</span><p class="updp" role="status">${hold ? 'บันทึกข้อมูลที่กรอกไว้ก่อน แล้วค่อยกดอัปเดต' : 'จะอัปเดตให้อัตโนมัติ'}</p>${hold ? '' : `<div class="updb"><i style="animation-duration:${WAIT}ms"></i></div>`}<div class="upda"><button type="button" data-l>ภายหลัง</button><button type="button" class="go" data-n>อัปเดตเลย</button></div>`);
+  const HOLD = 'บันทึกงานก่อน แล้วกดอัปเดต', hold = typing(), d = pop(0, hold ? HOLD : 'กำลังจะอัปเดตให้อัตโนมัติ', `<button type="button" class="go" data-n>อัปเดต</button><button type="button" class="x" data-l aria-label="ภายหลัง">✕</button>${hold ? '' : `<i class="updb"><i style="animation-duration:${WAIT}ms"></i></i>`}`);
   $('[data-n]', d).onclick = () => { clearTimeout(tm); load(v); }; $('[data-l]', d).onclick = () => { later = Date.now() + 18e5; shut(); };
-  $('[data-n]', d).focus({ preventScroll: true }); if (!hold) tm = setTimeout(() => load(v), WAIT);
+  // ระหว่างนับถอยหลังยังใช้หน้าจอได้ ถ้าเริ่มกรอกข้อมูลหรือส่งไฟล์ ให้หยุดรอ
+  if (!hold) tm = setTimeout(() => { if (!typing() && !busy()) return load(v); $('small', d).textContent = HOLD; $('.updb', d).remove(); }, WAIT);
 }
 async function check() {
   if (box || document.visibilityState !== 'visible' || Date.now() < later || Date.now() - last < 3e4) return; last = Date.now();
@@ -43,7 +43,7 @@ function after() {
   const end = Date.now() + 3e5, w = setInterval(() => {
     if (Date.now() > end) return clearInterval(w); if (!$('nav [data-go]') || document.body.style.overflow === 'hidden') return; clearInterval(w);
     const b = back && back !== 'home' && $(`nav [data-go="${back}"]`); if (b) b.click();
-    const d = pop(1, `<p>แอปเป็นเวอร์ชันล่าสุดแล้ว</p><span class="updv">${nice(V)}</span>`); d.onclick = shut; tm = setTimeout(shut, 3500);
+    const d = pop(1, nice(V)); d.onclick = shut; tm = setTimeout(shut, 3500);
   }, 400);
 }
 addEventListener('input', (e) => { if (e.isTrusted && e.target.closest && e.target.closest('form')) dirty = true; }, true);
