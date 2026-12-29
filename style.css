@@ -280,3 +280,6 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 @media(min-width:1240px){.hgp:not([data-gp="0"]):not(:only-child)>.grid{flex:1}}
 @media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .days{font-size:7.5px;letter-spacing:-.6px}}
 .grid,.hgx{transition:opacity .15s}.ldg .grid,.ldg .hgx{opacity:.45;transition:opacity .2s .12s}
+/* PC : เมนูบนตรึงไว้ตอนเลื่อนหน้า (จอเตี้ยมากไม่ตรึง จะได้ไม่บังเนื้อหา) · แอปไม่ใช้ส่วนนี้ */
+@media(min-width:801px) and (min-height:600px){html.pc nav{position:sticky;top:8px;z-index:3;flex:none;box-shadow:0 -14px 0 6px var(--bg),0 0 0 6px var(--bg),0 14px 18px #1b331233}html.pc #m :is(button,a,input,select,summary){scroll-margin-top:124px}}
+@media print{html.pc nav{position:static;box-shadow:none}}
