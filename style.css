@@ -279,3 +279,4 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 @media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:108px;height:108px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:14px}.hgp:not([data-gp="0"]):not(:only-child) .st>span{gap:6px;font-size:13px}}
 @media(min-width:1240px){.hgp:not([data-gp="0"]):not(:only-child)>.grid{flex:1}}
 @media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .days{font-size:7.5px;letter-spacing:-.6px}}
+.grid,.hgx{transition:opacity .15s}.ldg .grid,.ldg .hgx{opacity:.45;transition:opacity .2s .12s}

@@ -33,14 +33,23 @@ async function all(mk) { let o = [], i = 0, d; do { d = ok(await mk().range(i, i
 const args = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
 // รวมคำขอรายงานที่เกิดพร้อมกันส่งเป็นชุด (ชุดละไม่เกิน 6) : มือถือไม่ต้องรอหลายรอบ
 let BQ = [];
-const rb = (f, a) => new Promise((res, rej) => { if (!BQ.length) setTimeout(rbGo); BQ.push({ f, a: args(a), res, rej }); });
+const rbQ = (f, a) => new Promise((res, rej) => { if (!BQ.length) setTimeout(rbGo); BQ.push({ f, a: args(a), res, rej }); });
+// ยอดรวมของ Area เดียว / สาขาเดียว : ดึงทุก Area (หรือทุกสาขาใน Area นั้น) มาครั้งเดียว ใช้เวลาเท่ากัน แล้วหยิบแถวที่ต้องการ สลับไปมาจึงไม่ต้องรอเซิร์ฟเวอร์
+const packs = (f, a) => { const z = args(a), k = 'pk' + f + JSON.stringify(Object.entries(z).sort()); if (!memo.has(k)) { const m = memo, v = rbQ(f, z); m.set(k, v); v.catch(() => m.delete(k)); } return memo.get(k); };
+const PK = ['report', 'report_month', 'report_month_den', 'report_mom', 'report_goal', 'report_part', 'report_split'];
+const rb = (f, a) => {
+  const l = a.p_location, b = l && branches.find((x) => x.code === l), g = l ? 'BRANCH' : 'AREA', ar = l ? b && b.area : a.p_area, go = PK.includes(f) && !me.self && (!l || f !== 'report_goal');
+  if (go && a.p_group === 'AREA' && !a.p_area && !l) return packs(f, a).then((L) => L.map((x) => ({ ...x })));
+  if (!go || a.p_group !== 'ALL' || !ar || ar === '-' || (l && a.p_area && a.p_area !== ar)) return rbQ(f, a);
+  return packs(f, { ...a, p_group: g, p_location: '', p_area: l ? ar : '' }).then((L) => L.filter((x) => x.key === (l || a.p_area)).map((x) => { const y = { ...x, key: 'ALL' }; if (f !== 'report') return y; Object.assign(y, { label: 'รวม', area: null, region: null, location_code: null, pin: null }); if (x.band != null) Object.assign(y, { lack: +x.lack > 0 ? 1000 : null, ord: x.band ? (x.target_unit === 'PCT' ? 1 : 10000) : x.ord }); return y; }));
+};
 function rbGo() {
   const Q = BQ, n = Math.ceil(Q.length / 6); BQ = [];
   for (let i = 0; i < n; i++) { const B = Q.filter((x, j) => j % n === i); sb.rpc('report_batch', { c: B.map(({ f, a }) => ({ f, a })) }).then((z) => ok(z).forEach((x, j) => x.e ? B[j].rej(Object.assign(new Error(x.e.message), { code: x.e.code })) : B[j].res(x.d))).catch((e) => B.forEach((x) => x.rej(e))); }
 }
 // จำผลที่ดึงแล้วไว้ในหน่วยความจำ ล้างเมื่อมีไฟล์ใหม่หรือมีการบันทึก
 let memo = new Map();
-const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 400) m.delete(m.keys().next().value); } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
+const keep = (k, f) => { if (!memo.has(k)) { const m = memo, v = f(); m.set(k, v); v.catch(() => m.delete(k)); if (m.size > 400) for (const q of m.keys()) if (!q.startsWith('pk')) { m.delete(q); break; } } return memo.get(k).then((v) => v.map((x) => ({ ...x }))); };
 const rep = async (o) => keep('r' + JSON.stringify(args(o)), () => repGet(o));
 // ผู้ใช้อื่น (ไม่ใช่ Admin) : เซิร์ฟเวอร์ไม่ส่งเงินและจำนวนมา den / num เก็บค่าเทียบกันเองไว้เรียงและวาดแถบเท่านั้น หน้าจอแสดง XXX
 const hidD = (x) => x.band == null ? x : { ...x, hid: 1, den: x.band ? x.ord : 0, num: x.target_unit === 'PCT' ? +x.lack || 0 : null, lack: null, amount: null, paid: null };
@@ -200,7 +209,7 @@ function go(p) {
   run(id, PAGES[page][1]);
 }
 async function run(id, f, soft) { const m = $('#m'); try { await f(m, () => id === seq); if (id === seq && m.isConnected) eyeBar(m); } catch (e) { if (e && e.code === '42501' && await kicked().catch(() => false)) return; if (soft && m.querySelector('h1')) return; if (id === seq) { m.innerHTML = `<div class="card"><h2>แสดงข้อมูลไม่ได้</h2><div>${esc(msg(e))}</div></div>`; } } }
-const again = () => run(++seq, PAGES[page][1]);
+const again = () => { const m = $('#m'), id = ++seq; m.classList.add('ldg'); return run(id, PAGES[page][1]).finally(() => { if (id === seq) m.classList.remove('ldg'); }); };   // ldg = จางการ์ดระหว่างรอ ให้รู้ว่ากดติดแล้ว
 const EYP = ['home', 'dash', 'person', 'report', 'staff'], eyeMin = () => +me.eye || 2, eyeL = () => { const n = Math.max(0, Math.ceil((eyeT - Date.now()) / 1000)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 // ปุ่มบนหัวหน้า : มีเมื่อหน้านั้นมียอดเงิน
 function eyeBar(m) {
@@ -428,8 +437,10 @@ async function home(m, alive) {
   if ($('#cp')) $('#cp').onclick = (e) => shot(e.target, () => window.ShopCapture.open({ title: 'ภาพรวม · ' + where, sub: `สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`, cards: L.map((p, i) => snap(...H(p, i))), note: SNOTE, file: `Summary_${hb ? hb.code + '_' : st.ha ? areaT(st.ha).replace(/\s+/g, '_') + '_' : ''}${pr.to}.png` }));
   const next = () => ({ g: st.hl && me.see_person ? 'STAFF' : st.ha || areas().length < 2 ? 'BRANCH' : 'AREA', a: st.ha, l: st.hl });
   warm(L, L[0], next());   // เปิด Dashboard ต่อได้ทันที
+  // โหลดของทุก Area (หรือทุกสาขาใน Area ที่เลือก) รอไว้ กดเลือกแล้วขึ้นทันที
+  const pre = st.ha ? (LP ? live().find((b) => b.area === st.ha) : null) : AP ? {} : null, id0 = seq; if (pre) setTimeout(() => { if (id0 === seq && !document.hidden) L.forEach((p) => pull(p, { g: 'ALL', a: st.ha || areas().find((x) => x !== '-'), l: pre.code || '' }).catch(() => {})); }, st.ha ? 1200 : 250);
   $('#mo').onchange = (e) => { st.m = e.target.value; again(); }; if ($('#xa')) $('#xa').onclick = (e) => act(e.target, () => { st.a = st.ha; st.l = st.hl; return exportAll({ p_area: st.ha, p_location: st.hl }); }, 'ดาวน์โหลดแล้ว');
-  const setA = (v) => { st.ha = v; st.hl = ''; again(); }; if ($('#ha')) $('#ha').onchange = (e) => setA(e.target.value); if (bar) onTabs(m, setA); if ($('#lc')) $('#lc').onchange = (e) => { st.hl = e.target.value; again(); }; if ($('#hx')) $('#hx').onclick = () => setA('');
+  const setA = (v) => { st.ha = v; st.hl = ''; $$('.hf [data-ar]', m).forEach((b) => b.setAttribute('aria-pressed', b.dataset.ar === v)); again(); }; if ($('#ha')) $('#ha').onchange = (e) => setA(e.target.value); if (bar) onTabs(m, setA); if ($('#lc')) $('#lc').onchange = (e) => { st.hl = e.target.value; again(); }; if ($('#hx')) $('#hx').onclick = () => setA('');
   $$('[data-k]', m).forEach((b) => b.onclick = () => { Object.assign(st, { p: b.dataset.k, s: '' }, next()); go('dash'); });
   if (me.role === 'ADMIN') { const [mi, un, pm, al, cu] = await Promise.all([fileCheck(st.m), unmapped(pr), all(() => sb.from('product_models').select('product_id,model').order('product_id').order('model')), alerts().catch(() => []), keep('cu' + st.m, () => all(() => sb.rpc('care_unpriced', { p_month: st.m }).order('promotion'))).catch(() => [])]); if (!alive()) return;
     const li = [], na = live().filter((b) => !b.area).length; if (na) li.push(['branch', `สาขาที่ยังไม่ระบุ Area ${na} แห่ง`]); if (al.length) li.push(['staff', `พนักงานที่ต้องตรวจสอบสถานะ ${nf(al.length)} คน`]); if (cu.length) li.push(['', `Care Plus: อ่านค่าแพ็กจากชื่อโปรโมชันไม่ได้ ${nf(cu.reduce((x, y) => x + +y.n, 0))} รายการ เช่น "${cu[0].promotion}" ยอด Rev จะต่ำกว่าจริง`]); if (mi.miss) li.push(['load', `ไฟล์ Daily ขาด ${mi.miss} จาก ${mi.need} ไฟล์`]); L.filter(hasModels).forEach((p) => { const k = similar(pm.filter((x) => x.product_id === p.id), un); if (k.length) li.push(['product', `${p.name}: มีรุ่นที่อาจต้องเพิ่ม ${k.length} รุ่น`, p.id]); });
