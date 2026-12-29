@@ -60,5 +60,6 @@ function menu() {
 }
 const lock = (note) => { key = sec = null; close(); page(note); };
 let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid && K && on() && key && K.live() && Date.now() - hid > AWAY) K.lock(); });
-window.Pin = { can, store, ready, on, locked, page, lock, hand, menu, ask: () => { if (can && !on() && !ls(SK)) first(1); }, init: (k) => { K = k; } };
+// เปิดให้ระบบอื่น (ExportGate) ยืมแป้น PIN ชุดเดียวกันบนมือถือ โดยไม่ก้าวก่ายการเข้าแอป
+window.Pin = { can, store, ready, on, locked, page, lock, hand, menu, ask: () => { if (can && !on() && !ls(SK)) first(1); }, init: (k) => { K = k; }, pad, sheet, close, hasPin: on };
 })();

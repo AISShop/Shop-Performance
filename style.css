@@ -286,3 +286,13 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 /* ตัวเลขในการ์ดยาว (เปิดลูกตา) : วงแหวนหดให้ก่อน ข้อความและลูกตาไม่ล้นขอบการ์ด */
 .bd>.donut{flex:0 100 auto;min-width:80px}.bd>.st{flex:1 1 auto}
 @media(min-width:1521px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:124px;height:124px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:16px}}
+/* ยืนยันก่อน Export ตัวเลขเต็ม : กล่องกลางจอบน PC (มือถือใช้แผ่น PIN เดิม) */
+.exg{position:fixed;inset:0;z-index:9;background:#13240db3;display:flex;align-items:center;justify-content:center;padding:16px}
+.exgb{background:#f3f8ea;border-radius:22px;padding:24px 22px;max-width:380px;width:100%;text-align:center;outline:0;box-shadow:0 20px 60px #0f1f0a66}
+.exgb h2{font-size:21px;margin:0 0 6px}.exgb .mute{font-size:14px}.exgb .row{justify-content:center;margin-top:16px;flex-wrap:wrap}
+.exgc{display:flex;justify-content:center;gap:12px;margin:16px 0 6px}.exgc span{display:flex;align-items:center;justify-content:center;width:72px;height:88px;border-radius:16px;background:var(--ink);color:#b6f03c;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums}
+.exgt{font-size:13px;color:var(--mute);margin-top:10px;font-variant-numeric:tabular-nums}
+#exgtc{display:block;width:100%;text-align:center;letter-spacing:10px;font-size:26px;font-weight:600;padding:12px 0;margin:14px 0 4px;border:2px solid #cfe0c0;border-radius:12px;background:#fff;font-variant-numeric:tabular-nums}
+.exgb .pds{margin-top:4px}@media(min-width:700px){.exg .pds .pds{gap:16px}}
+@media(prefers-reduced-motion:reduce){.exg{}}
+/* approve sheet: 2 จุด ใช้แป้นเดียวกับ PIN */
