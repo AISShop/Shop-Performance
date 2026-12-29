@@ -35,7 +35,41 @@ function shopParse_(name, text) {
     }
     return { kind: 'CARE', region: null, date: null, rows: out };
   }
-  throw new Error('ไม่ใช่ไฟล์ Daily หรือ Care Plus CSV ที่รู้จัก');
+  if (first.indexOf('save_status_yn_m1') >= 0) return shopSave_(name, text);
+  throw new Error('ไม่ใช่ไฟล์ Daily, Care Plus หรือ Save team ที่รู้จัก');
+}
+var SAVE_COLS = ['transaction_date', 'location_code', 'created_order_by_emp', 'order_reason', 'save_status_yn_m1'];
+/** Save team : สรุปเป็นจำนวนต่อ วัน / สาขา / User / เหตุผล ในเครื่องนี้ ไม่ส่งเบอร์ รหัสลูกค้า หรือเลขเคสออกไป */
+function shopSave_(name, text) {
+  var a = shopCsv_(text), c = shopCols_(a[0], SAVE_COLS), sum = {}, bad = 0, ds = [], i, v;
+  for (i = 1; i < a.length; i++) if (a[i].length === a[0].length) ds.push(shopVal_(a[i][c[0]]));
+  var dm = ds.some(function (d) { var m = /^(\d{1,2})\/\d{1,2}\/\d{4}/.exec(d || ''); return m && +m[1] > 12; });   // ไฟล์ที่เปิดแล้วบันทึกจาก Excel : ดูว่าเลขแรกเป็นวันหรือเดือน
+  var md = ds.some(function (d) { var m = /^\d{1,2}\/(\d{1,2})\/\d{4}/.exec(d || ''); return m && +m[1] > 12; });
+  var day = function (d) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(d || ''); if (!m) return shopDate_(d); if (!dm && !md) throw new Error('อ่านวันที่ไม่ได้ว่าเลขไหนเป็นวันหรือเดือน ใช้ไฟล์ต้นฉบับที่ยังไม่เปิดใน Excel'); return m[3] + '-' + ('0' + (dm ? m[2] : m[1])).slice(-2) + '-' + ('0' + (dm ? m[1] : m[2])).slice(-2); };
+  for (i = 1; i < a.length; i++) {
+    if (a[i].length !== a[0].length) { if (a[i].join('').trim()) bad++; continue; }
+    v = c.map(function (k) { return shopVal_(a[i][k]); });
+    if (v[4] !== 'Y' && v[4] !== 'N') { bad++; continue; }
+    if (!/^\d{3,6}$/.test(v[1] || '')) throw new Error('แถว ' + (i + 1) + ' รหัสสาขาผิด รูปแบบไฟล์อาจเปลี่ยน');
+    var k = [day(v[0]), v[1], /^[A-Za-z0-9._-]{1,40}$/.test(v[2] || '') ? v[2].toLowerCase() : '', shopReason_(v[3])], q = k.join('|'), r = sum[q] || (sum[q] = k.concat([0, 0]));
+    r[v[4] === 'Y' ? 4 : 5]++;
+  }
+  if (bad > a.length * .01) throw new Error('มี ' + bad + ' แถวที่อ่านไม่ได้ รูปแบบไฟล์อาจเปลี่ยน');
+  var rows = Object.keys(sum).map(function (x) { return sum[x].map(function (y, j) { return j > 3 ? String(y) : y; }); }), p = /part\s*(\d{1,2})/i.exec(name);
+  return { kind: 'SAVE', region: 'P' + (p ? +p[1] : 1), date: null, rows: rows };
+}
+/** รวมเหตุผลที่เขียนต่างกันจาก 2 ระบบ (IM / Order) ให้เป็นชื่อเดียวกัน */
+var REASONS = [[/ควบคุมค่าใช้จ่าย|ลดค่าใช้จ่าย\/ควบคุม/, 'ควบคุมค่าใช้จ่าย'], [/(หลายหมายเลข|เบอร์อื่น).*true/, 'มีเบอร์อื่นของ True'], [/(หลายหมายเลข|เบอร์อื่น).*dtac/, 'มีเบอร์อื่นของ DTAC'], [/หลายหมายเลข|เบอร์อื่น/, 'มีหลายเบอร์ในระบบเรา'],
+  [/ไม่ได้ใช้งานเอง|บุคคลอื่นใช้/, 'ไม่ได้ใช้เอง / ให้คนอื่นใช้'], [/ต่างประเทศ/, 'เดินทางไปต่างประเทศ'], [/สุขภาพ/, 'ปัญหาสุขภาพ'], [/บริษัท.*ออกค่าใช้จ่าย/, 'บริษัทออกค่าใช้จ่ายให้'], [/ซิมฟรี/, 'ยกเลิกซิมฟรีจากโปรเน็ตบ้าน'],
+  [/เครือข่ายอื่น/, 'สนใจโปรเครือข่ายอื่น'], [/เหมาจ่าย/, 'ไม่ชอบโปรเหมาจ่ายรายเดือน'], [/แพง/, 'โปรแพง'], [/ต่อโปรโมชั่นเดิม|ต่อโปรโมชันเดิม/, 'ไม่ได้ต่อโปรเดิม'], [/ไม่อั้น/, 'อยากได้เน็ตไม่อั้น ไม่ลดสปีด'], [/ใช้งานน้อย/, 'ไม่มีโปรสำหรับใช้น้อย'],
+  [/contractend|ครบกำหนดสัญญา/, 'ครบกำหนดสัญญา'], [/(handset|campaign).*true/, 'สนใจเครื่องพร้อมแพ็กของ True'], [/(handset|campaign).*dtac/, 'สนใจเครื่องพร้อมแพ็กของ DTAC'], [/handset|campaign/, 'สนใจเครื่องพร้อมแพ็กของเรา'],
+  [/(promotion|โปร).*true/, 'สนใจโปรของ True'], [/(promotion|โปร).*dtac/, 'สนใจโปรของ DTAC'], [/สัญญาณ/, 'สัญญาณอ่อน'], [/internet.*เกินโปร|voice.*เกินโปร|ยอดสูงใช้งาน/, 'ยอดสูงจากใช้เกินโปร'], [/บริการเสริม/, 'ยอดสูงจากบริการเสริม'], [/network|อินเตอร์เน็ต|อินเทอร์เน็ต/, 'ปัญหาการใช้เน็ต'],
+  [/โฉลก/, 'เบอร์ไม่ถูกโฉลก'], [/รบกวน/, 'เบอร์ถูกรบกวน'], [/มงคล/, 'อยากเปิดเบอร์มงคล'], [/ส่วนตัว|ไม่สะดวกแจ้ง/, 'เหตุผลส่วนตัว'], [/พนักงาน/, 'ไม่พอใจพนักงาน / บริการ']];
+function shopReason_(s) {
+  if (!s) return 'ไม่ระบุเหตุผล'; var z = s.toLowerCase().replace(/\s+/g, ''), i;
+  for (i = 0; i < REASONS.length; i++) if (REASONS[i][0].test(z)) return REASONS[i][1];
+  s = s.replace(/^\s*\d+\s*-?\s*/, '').replace(/^\s*:\s*/, '').replace(/AIS/gi, '').replace(/\d{5,}/g, '').replace(/\s+/g, ' ').trim(); if (s.indexOf(':') > 0) s = s.slice(s.indexOf(':') + 1).trim() || s;
+  return s.slice(0, 60) || 'อื่น ๆ';
 }
 function shopCols_(head, want) {
   head = head.map(function (h) { return h.trim(); });

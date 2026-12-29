@@ -136,6 +136,7 @@ function fit(){
  document.querySelectorAll('#m .grid').forEach((g)=>{
   const old=g.querySelector(':scope > .fx'),n=g.querySelectorAll(':scope > .card[data-k]').length,c=n&&g.offsetParent?getComputedStyle(g).gridTemplateColumns.split(' ').filter((x)=>parseFloat(x)>1).length:0,r=c>1?(c-n%c)%c:0;
   if(!r||mode==='NONE'){if(old)old.remove();return;}
+  if(document.querySelector('#m .svr')){const k='SV'+(i++),d=old||document.createElement('div');if(d.dataset.fx===k+r)return;d.className='card fx svs';d.dataset.fx=k+r;d.setAttribute('aria-hidden','true');d.style.gridColumn='span '+r;d.innerHTML=window.SaveTeam.any(i+1);if(!old)g.append(d);return;}   // หน้า Save team ใช้ภาพเคลื่อนไหวของตัวเอง
   const k=pick(i++),d=old||document.createElement('div');if(d.dataset.fx===k+r)return;
   d.className='card fx';d.dataset.fx=k+r;d.setAttribute('aria-hidden','true');d.style.gridColumn='span '+r;d.style.backgroundImage=`url("${src(k)}")`;if(!old)g.append(d);
  });
