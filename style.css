@@ -272,3 +272,10 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 
 /* ตัวกรองหน้าแรก (PC) */
 .hf .mnr:first-child{border-top:0}.hf #lc{width:auto;min-width:300px;max-width:420px}
+
+/* หน้าแรก : จัดกลุ่ม Product ตามวิธีวัด */
+.hgs{display:grid;gap:20px 16px}.hgp{display:flex;flex-direction:column;gap:12px;min-width:0}.hgh{display:flex;align-items:baseline;gap:10px}.hgh h2{font-size:19px}
+@media(min-width:1240px){.hgs{grid-template-columns:repeat(2,minmax(0,1fr))}.hgp[data-gp="0"],.hgp:nth-last-child(2):first-child~.hgp,.hgp:only-child{grid-column:1/-1}.hgp[data-gp="0"]~.hgp:nth-child(2):nth-last-child(2) .grid,.hgp[data-gp="0"]~.hgp:nth-child(3) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:108px;height:108px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:14px}.hgp:not([data-gp="0"]):not(:only-child) .st>span{gap:6px;font-size:13px}}
+@media(min-width:1240px){.hgp:not([data-gp="0"]):not(:only-child)>.grid{flex:1}}
+@media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .days{font-size:7.5px;letter-spacing:-.6px}}

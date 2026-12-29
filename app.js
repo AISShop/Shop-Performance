@@ -159,7 +159,7 @@ async function boot() {
 }
 async function master() {
   const r = await Promise.all([sb.rpc('data_info'), sb.from('products').select('*').order('sort'), sb.from('product_series').select('*').order('sort'), sb.from('branches').select('*').order('code').limit(1000)]);
-  memo = new Map(); info = ok(r[0]); products = ok(r[1]).filter((x) => x.active || me.role === 'ADMIN'); series = ok(r[2]); branches = ok(r[3]); branches.forEach((b) => b.name = noA(b.name));
+  memo = new Map(); info = ok(r[0]); products = ok(r[1]).filter((x) => x.active || me.role === 'ADMIN').sort(byGp); series = ok(r[2]); branches = ok(r[3]); branches.forEach((b) => b.name = noA(b.name));
   // สาขาถูกย้าย Area ระหว่างเปิดหน้าค้างไว้ : ตัวกรองตามไปด้วย
   if (st.l) { const b = branches.find((x) => x.code === st.l); if (!b) st.l = ''; else if (st.a) st.a = b.area || '-'; } if (st.a && st.a !== '-' && !areas().includes(st.a)) st.a = '';
 }
@@ -256,6 +256,8 @@ const isR = (p) => p.method === 'TYPE_ATTACH';   // อัตราส่วน�
 const r1 = (v) => '1:' + String(+(+v).toFixed(2)), pv = (p, v) => isR(p) ? r1(v) : pc(v), aT = (p) => isR(p) ? 'เครื่อง : Accessory' : '%ATR';
 const isPc = (p) => p.target_unit === 'PCT';   // วัด %ATR (รวมตัวใหม่ในอนาคต) : แท่งและเลขเหนือแท่ง = %ATR ทุกคนเห็น · ใต้แท่ง = จำนวน เฉพาะตอน Admin เปิดลูกตา ยกเว้น Product ที่ตั้ง open_unit (Trade-in) เห็นทุกคนตลอด
 const isB = (p) => p.method === 'BRAND';   // นับตามแบรนด์ (Link Up) : ไม่มีเป้า วัดจำนวนชิ้น มี Top Hot Model
+// จัดกลุ่ม Product ตามวิธีวัด ใช้ลำดับเดียวกันทุกหน้า : %ATR มีเป้า > ยอดขายมีเป้า > ไม่มีเป้า (ในกลุ่มเรียงตามลำดับเดิม)
+const GP = [['%ATR', 'มีเป้า'], ['ยอดขาย (Rev)', 'มีเป้า'], ['ไม่มีเป้า', 'วัดจำนวน']], gpOf = (p) => p.target_unit === 'PCT' ? 0 : p.method === 'ORDER_PREFIX' || p.method === 'BRAND' ? 2 : 1, byGp = (a, b) => gpOf(a) - gpOf(b) || a.sort - b.sort;
 const noT = (p) => p.method === 'ORDER_PREFIX' || isB(p);   // ไม่มีเป้า แสดงยอดและสัดส่วนของยอดรวม
 // กฎเดียวทุกหน้า : จอแสดง % เสมอ · ตัวเลขจริง (เงินและจำนวน) Admin กดลูกตาก่อนจึงเห็น · ผู้ใช้อื่นเป็น XXX
 const adm = () => me.role === 'ADMIN', noM = (p) => p.target_unit === 'BAHT' && !adm();
@@ -422,7 +424,7 @@ async function home(m, alive) {
   const haS = AP ? `<select id="ha" hidden>${opt([['', 'ทุก Area']].concat(areas().map((x) => [x, areaT(x)])), st.ha)}</select>` : '', hlS = LP ? `<select id="lc" aria-label="Location"><option value="">ทุก Location</option>${opt(live().filter((b) => !st.ha || b.area === st.ha).map((b) => [b.code, b.code + ' ' + bname(b.name)]), st.hl)}</select>` : '';
   const lb = (k, t) => `<span class="mnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${MNI[k]}</svg>${t}</span>`, bar = !sh && (AP || LP) ? `<section class="mnu hf" aria-label="ตัวกรอง">${AP ? `<div class="mnr">${lb('a', 'พื้นที่')}${tabs(st.ha)}</div>` : ''}${LP ? `<div class="mnr">${lb('b', 'สาขา')}${hlS}${st.ha || st.hl ? '<button type="button" class="b s" id="hx">ล้างตัวกรอง</button>' : ''}</div>` : ''}</section>` : '';
   const pr = period(), H = (p, i) => { const d = D[i], r = d.cur[0] || { num: 0, den: 0, amount: 0, pct: null, target: null }; return [p, r, d.old.ALL, d.a.ALL, d.b.ALL, d.pr, { k: p.id, name: p.name, all: 1, da: d.da.ALL, db: d.db.ALL, mix: isCare(p) ? mixOf(r, d.y.ALL) : null, sp: d.sp.ALL, sub: d.pr.to !== pr.to ? 'ถึง ' + P(d.pr.to)[2] + ' ' + MN[P(d.pr.to)[1] - 1] : '' }]; };
-  m.innerHTML = `<header class="row sp"><div><h1>ภาพรวม · ${esc(where)}</h1><div class="mute">สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}</div>${stamp()}</div><div class="row">${mbar()}${sh ? haS + hlS : ''}<button class="b" id="cp">Capture</button>${me.can_export ? `<button class="b go" id="xa">${adm() ? 'Export ตัวเลขเต็ม' : 'Export (%)'}</button>` : ''}</div></header>${bar}<div class="grid">${L.map((p, i) => card(...H(p, i))).join('')}</div>${NOTE}${L.some(isCare) ? CN : ''}<div id="todo"></div>`;
+  m.innerHTML = `<header class="row sp"><div><h1>ภาพรวม · ${esc(where)}</h1><div class="mute">สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}</div>${stamp()}</div><div class="row">${mbar()}${sh ? haS + hlS : ''}<button class="b" id="cp">Capture</button>${me.can_export ? `<button class="b go" id="xa">${adm() ? 'Export ตัวเลขเต็ม' : 'Export (%)'}</button>` : ''}</div></header>${bar}<div class="hgs">${GP.map(([t, s], g) => { const X = L.map((p, i) => [p, i]).filter(([p]) => gpOf(p) === g); return X.length ? `<section class="hgp" data-gp="${g}"><div class="hgh"><h2>${t}</h2><span class="mute">${s}</span></div><div class="grid">${X.map(([p, i]) => card(...H(p, i))).join('')}</div></section>` : ''; }).join('')}</div>${NOTE}${L.some(isCare) ? CN : ''}<div id="todo"></div>`;
   if ($('#cp')) $('#cp').onclick = (e) => shot(e.target, () => window.ShopCapture.open({ title: 'ภาพรวม · ' + where, sub: `สะสม ${dt(pr.from)} ถึง ${dt(pr.to)}`, cards: L.map((p, i) => snap(...H(p, i))), note: SNOTE, file: `Summary_${hb ? hb.code + '_' : st.ha ? areaT(st.ha).replace(/\s+/g, '_') + '_' : ''}${pr.to}.png` }));
   const next = () => ({ g: st.hl && me.see_person ? 'STAFF' : st.ha || areas().length < 2 ? 'BRANCH' : 'AREA', a: st.ha, l: st.hl });
   warm(L, L[0], next());   // เปิด Dashboard ต่อได้ทันที
