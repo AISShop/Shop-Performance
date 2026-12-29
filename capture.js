@@ -50,6 +50,8 @@ function draw(o) {
   R(0, 0, L.w, L.H, 0, K.bg); T(o.title, PAD, PAD + 26, 27, K.ink, 700); T(o.sub, PAD, PAD + 50, 14, K.mute); T('Shop Performance', L.w - PAD, PAD + 26, 17, K.ink, 700, 'right');
   const at = (i) => [PAD + (i % L.c) * (W + GAP), PAD + HEAD + Math.floor(i / L.c) * (h + GAP)];
   if (o.total) tile(o.total, ...at(0), L.span * W + (L.span - 1) * GAP, true); o.cards.forEach((c, i) => tile(c, ...at(i + L.span), W));
+  const used = L.span + o.cards.length, free = L.c && o.cards.length ? (L.c - used % L.c) % L.c : 0;   // ช่องว่างท้ายแถวสุดท้าย : ใส่ภาพเต็มช่อง ตัดขอบให้พอดี จุดเด่นอยู่กลางภาพ
+  if (free && o.pic) { const [a, b] = at(used), w = free * W + (free - 1) * GAP, I = o.pic, s = Math.max(w / I.width, h / I.height), sw = w / s, sh = h / s; x.save(); R(a, b, w, h, 18, '#fff'); x.clip(); x.drawImage(I, (I.width - sw) / 2, (I.height - sh) / 2, sw, sh, a, b, w, h); x.restore(); }
   if (bh) {   // Top 5 / Bottom 5
     const y0 = PAD + HEAD + (L.r ? L.r * (h + GAP) : 0), mw = o.mix ? 330 : 0, pw = (L.w - PAD * 2 - (RK.length - 1) * GAP - (mw ? mw + GAP : 0)) / RK.length, BC = { ok: '#5fae00', warn: '#e58a00', bad: '#d23b3b', mute: '#86a06b' };
     if (mw) { R(PAD, y0, mw, bh, 18, '#fff'); T('Free vs Year', PAD + IN, y0 + 36, 20, K.ink, 700); mixDonut(o.mix, PAD + mw / 2, y0 + 56 + (bh - 130) / 2, Math.min(74, (bh - 150) / 2 + 8), 20, 27, 'Year'); mixRows(o.mix, PAD + 28, y0 + bh - 48, mw - 56, 15, 27); }
@@ -62,7 +64,9 @@ function draw(o) {
   }
   T(o.note, PAD, L.H - PAD + 6, 12, K.mute); if (window.Watermark) window.Watermark.paint(x, L.w, L.H); return cv;
 }
+const loadPic = () => new Promise((ok) => { const u = window.Filler && window.Filler.pic(); if (!u) return ok(null); const i = new Image(); i.onload = () => ok(i.width ? i : null); i.onerror = () => ok(null); setTimeout(() => ok(null), 4000); i.src = u; });
 async function open(o) {
+  if (!o.total && o.cards.length) o = { ...o, pic: await loadPic() };
   try { await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px Prompt`, 'กA1'))); } catch (e) { /* ใช้ฟอนต์สำรอง */ }
   const cv = draw(o), back = document.activeElement, box = document.createElement('div'); box.className = 'shot'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'รูปสรุป');
   const blob = await new Promise((a, b) => cv.toBlob((x) => x ? a(x) : b(new Error('สร้างรูปไม่สำเร็จ')), 'image/png')), file = new File([blob], o.file, { type: 'image/png' });
