@@ -275,11 +275,14 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 
 /* หน้าแรก : จัดกลุ่ม Product ตามวิธีวัด */
 .hgs{display:grid;gap:20px 16px}.hgp{display:flex;flex-direction:column;gap:12px;min-width:0}.hgh{display:flex;align-items:baseline;gap:10px}.hgh h2{font-size:19px}
-@media(min-width:1240px){.hgs{grid-template-columns:repeat(2,minmax(0,1fr))}.hgp[data-gp="0"],.hgp:nth-last-child(2):first-child~.hgp,.hgp:only-child{grid-column:1/-1}.hgp[data-gp="0"]~.hgp:nth-child(2):nth-last-child(2) .grid,.hgp[data-gp="0"]~.hgp:nth-child(3) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:108px;height:108px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:14px}.hgp:not([data-gp="0"]):not(:only-child) .st>span{gap:6px;font-size:13px}}
-@media(min-width:1240px){.hgp:not([data-gp="0"]):not(:only-child)>.grid{flex:1}}
-@media(min-width:1240px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .days{font-size:7.5px;letter-spacing:-.6px}}
+@media(min-width:1340px){.hgs{grid-template-columns:repeat(2,minmax(0,1fr))}.hgp[data-gp="0"],.hgp:nth-last-child(2):first-child~.hgp,.hgp:only-child{grid-column:1/-1}.hgp[data-gp="0"]~.hgp:nth-child(2):nth-last-child(2) .grid,.hgp[data-gp="0"]~.hgp:nth-child(3) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1340px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:104px;height:104px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:14px}.hgp:not([data-gp="0"]):not(:only-child) .st>span{gap:6px;font-size:13px}}
+@media(min-width:1340px){.hgp:not([data-gp="0"]):not(:only-child)>.grid{flex:1}}
+@media(min-width:1340px) and (max-width:1520px){.hgp:not([data-gp="0"]):not(:only-child) .days{font-size:7.5px;letter-spacing:-.6px}}
 .grid,.hgx{transition:opacity .15s}.ldg .grid,.ldg .hgx{opacity:.45;transition:opacity .2s .12s}
 /* PC : เมนูบนตรึงไว้ตอนเลื่อนหน้า (จอเตี้ยมากไม่ตรึง จะได้ไม่บังเนื้อหา) · แอปไม่ใช้ส่วนนี้ */
 @media(min-width:801px) and (min-height:600px){html.pc nav{position:sticky;top:8px;z-index:3;flex:none;box-shadow:0 -14px 0 6px var(--bg),0 0 0 6px var(--bg),0 14px 18px #1b331233}html.pc #m :is(button,a,input,select,summary){scroll-margin-top:124px}}
 @media print{html.pc nav{position:static;box-shadow:none}}
+/* ตัวเลขในการ์ดยาว (เปิดลูกตา) : วงแหวนหดให้ก่อน ข้อความและลูกตาไม่ล้นขอบการ์ด */
+.bd>.donut{flex:0 100 auto;min-width:80px}.bd>.st{flex:1 1 auto}
+@media(min-width:1521px){.hgp:not([data-gp="0"]):not(:only-child) .donut{width:124px;height:124px}.hgp:not([data-gp="0"]):not(:only-child) .bd{gap:16px}}
