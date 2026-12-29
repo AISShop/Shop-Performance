@@ -79,3 +79,4 @@ html.mob .ahr:has(.axey){gap:6px}html.mob .ahr:has(.axey) .aht b{font-size:21px}
 /* หน้าแรกของแอป : ภาพ Save team เติมช่องว่างท้ายแถว */
 .hsv{grid-column:span var(--r4);height:118px;align-self:start;border-radius:18px;background:#e6f4cb;margin-right:8px;overflow:hidden}.hsv.n4{display:none}.hsv>svg{width:100%;height:100%}
 @media(min-width:700px){.hsv,.hsv.n4{display:block;grid-column:span var(--r8)}}
+.ahd:has(.hro) .axp{max-width:33vw}.ahd:has(.hro) .axp>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ahd:has(.hro) .aht b,.ahd:has(.hro) .aht span{white-space:nowrap}

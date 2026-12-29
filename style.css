@@ -269,3 +269,6 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 @media(max-width:1000px){.svw{grid-template-columns:minmax(0,1fr)}.rk.m>.svs{min-height:190px;max-height:210px}}
 @media(max-width:800px){.svg2{grid-template-columns:minmax(0,1fr)}.svr .rh h2{display:block}.svr .rh .mute{display:none}.svr .rt{background:#e9f1dd}.svc>.pill{display:none}.svr[data-v=n] [data-sc=y],.svr[data-v=y] [data-sc=n]{display:none}}
 @media(prefers-reduced-motion:reduce){.svs *,.sve *,.svb *,.hsv *{animation:none!important}}
+
+/* ตัวกรองหน้าแรก (PC) */
+.hf .mnr:first-child{border-top:0}.hf #lc{width:auto;min-width:300px;max-width:420px}
