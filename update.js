@@ -40,10 +40,12 @@ async function check() {
 // ---------- หลังอัปเดต ----------
 function after() {
   const old = st(L, 'sp_ver'), back = st(S, 'sp_back'), was = old ? old !== V : !!st(L, 'sp_look'); st(L, 'sp_ver', V); st(S, 'sp_back', null); if (!was) return;
-  const end = Date.now() + 3e5, w = setInterval(() => {
-    if (Date.now() > end) return clearInterval(w); if (!$('nav [data-go]') || document.body.style.overflow === 'hidden') return; clearInterval(w);
+  const t0 = Date.now(), end = t0 + 3e5, w = setInterval(() => {
+    if (Date.now() > end) return clearInterval(w); if (!$('nav [data-go]') || document.body.style.overflow === 'hidden') return;
+    // รอให้หน้าโหลดเสร็จและแอปอยู่บนจอก่อน (รอไม่เกิน 12 วินาที) ข้อความจะได้ไม่หายไประหว่างโหลด
+    if (document.visibilityState !== 'visible' || (Date.now() - t0 < 12e3 && $('#m .wait, #m .axsk'))) return; clearInterval(w);
     const b = back && back !== 'home' && $(`nav [data-go="${back}"]`); if (b) b.click();
-    const d = pop(1, nice(V)); d.onclick = shut; tm = setTimeout(shut, 3500);
+    const d = pop(1, nice(V)); d.onclick = shut; tm = setTimeout(shut, 7000);
   }, 400);
 }
 addEventListener('input', (e) => { if (e.isTrusted && e.target.closest && e.target.closest('form')) dirty = true; }, true);
