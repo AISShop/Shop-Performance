@@ -25,11 +25,17 @@ function now() {
 }
 // หมุนต่อเนื่อง : อิงนาฬิกา วาดใหม่กี่ครั้งดวงก็ไม่กระตุก
 const spin = (s) => ` style="transform-box:fill-box;transform-origin:center;animation:sky-spin ${s}s linear infinite -${(Date.now() / 1000 % s).toFixed(1)}s"`;
+// แสงรอบดวง : แสงหายใจเข้าออก + ระลอกแสงแผ่ออก 3 วง + ลำแสงนุ่มหมุนสวนทาง
+const anim = (n, s, w = 0, e = 'ease-in-out') => ` style="transform-box:fill-box;transform-origin:center;animation:sky-${n} ${s}s ${e} infinite -${((Date.now() / 1000 + w) % s).toFixed(1)}s"`;
+let gid = 0;
+const light = (c, r, day) => { const id = 'skg' + (++gid), R = r * 2.6; let b = ''; for (let i = 0; i < 7; i++) b += `<path d="M0 0L${(-R * (i % 2 ? .13 : .2)).toFixed(2)} ${-R}H${(R * (i % 2 ? .13 : .2)).toFixed(2)}z" transform="rotate(${(i * 51.43).toFixed(1)})"/>`;
+  const st = (o, a) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`, g = (k, q) => `<radialGradient id="${id + k}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${R}">${q}</radialGradient>`;
+  return `<defs>${g('a', st(.3, day ? .75 : .6) + st(.55, .26) + st(1, 0))}${g('b', st(.35, day ? .6 : .5) + st(.7, .2) + st(1, 0))}</defs><circle${anim('breath', day ? 4 : 5)} r="${R}" fill="url(#${id}a)"/><g${anim('back', day ? 26 : 32, 0, 'linear')} fill="url(#${id}b)"><circle r="${R}" fill="none"/>${b}</g>${[0, 1].map((i) => `<circle${anim('wave', 6, i * 3, 'ease-out')} r="${r * 2.3}" fill="none" stroke="${c}" stroke-width="${r * .06}" opacity="0"/>`).join('')}`; };
 const orb = (n, r) => {
   if (n.day) { let ray = ''; for (let i = 0; i < 12; i++) ray += `<path d="M${-r * .13} ${-r * 1.24}L0 ${-r * (i % 2 ? 1.5 : 1.72)}L${r * .13} ${-r * 1.24}z" transform="rotate(${i * 30})"/>`;
-    return `<circle r="${r * 2.1}" fill="${n.orb}" opacity=".16"/><g${spin(28)}><circle r="${r * 1.72}" fill="none"/><g fill="${n.orb}" stroke="${n.orb}" stroke-width="${r * .1}" stroke-linejoin="round">${ray}</g></g><circle r="${r}" fill="${n.orb}"/><circle r="${r * .74}" fill="#fff" opacity=".22"/>`; }
+    return `${light(n.orb, r, 1)}<g${spin(28)}><g${anim('ray', 3)}><circle r="${r * 1.72}" fill="none"/><g fill="${n.orb}" stroke="${n.orb}" stroke-width="${r * .1}" stroke-linejoin="round">${ray}</g></g></g><circle r="${r}" fill="${n.orb}"/><circle r="${r * .74}" fill="#fff" opacity=".22"/>`; }
   const c = mix(n.orb, '#c9a86a', .3), k = [[-.38, -.34, .24], [.36, -.12, .17], [-.1, .4, .2], [.3, .48, .1], [-.58, .16, .11], [.1, -.62, .1]];
-  return `<circle class="sky-glow" r="${r * 1.9}" fill="${n.orb}" opacity=".13"/><circle r="${r * 1.38}" fill="${n.orb}" opacity=".13"/><g${spin(36)}><circle r="${r}" fill="${n.orb}"/>${k.map(([x, y, q]) => `<circle cx="${x * r}" cy="${y * r}" r="${q * r}" fill="${c}"/>`).join('')}<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r * 1.5} ${r * 1.5} 0 0 0 0 ${-r}z" fill="${c}" opacity=".45"/></g>`;
+  return `${light(n.orb, r, 0)}<g${spin(36)}><circle r="${r}" fill="${n.orb}"/>${k.map(([x, y, q]) => `<circle cx="${x * r}" cy="${y * r}" r="${q * r}" fill="${c}"/>`).join('')}<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r * 1.5} ${r * 1.5} 0 0 0 0 ${-r}z" fill="${c}" opacity=".45"/></g>`;
 };
 const stars = (d) => { if (d < .3) return ''; let o = ''; for (let i = 0; i < 44; i++) o += `<circle${i % 4 ? '' : ` class="sky-tw" style="animation-delay:-${i * .37}s"`} cx="${(i * 157 + 40) % 720}" cy="${(i * 83 + 11) % 168}" r="${i % 5 ? 1.2 : 2.1}" opacity="${.4 + (i % 4) * .17}"/>`; return `<g fill="#fff" opacity="${d.toFixed(2)}">${o}</g>`; };
 // ดวงเคลื่อนข้ามฟ้า : [x ขึ้น, x ตก, y ขอบฟ้า, y สูงสุด, รัศมี] แยกตามที่ว่างของแต่ละภาพ
@@ -43,7 +49,7 @@ const AT = { DEVICE: '<circle cx="60" cy="60"', TEAM: '<circle cx="360" cy="128"
 function free(L, la, a) {
   const B = la.getBoundingClientRect(); if (!B.width) return a; const s = Math.max(B.width / 720, B.height / 320), x0 = B.left + (B.width - 720 * s) / 2, y0 = B.bottom - 320 * s; let r = 0, b = 0;
   L.querySelectorAll('.t,.ps b,.ps span').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); if (!q.width) return; const bot = (q.bottom - y0) / s; if (bot > a[3] - a[4] * 2.3) { r = Math.max(r, (q.right - x0) / s); b = 1; } });
-  if (!b) return a; const x = Math.round(r + a[4] * 2.35), f = L.querySelector('form').getBoundingClientRect(), side = f.top < B.bottom - 40 && f.left > B.left + 200 ? (f.left - x0) / s - a[4] * 1.8 : 1e4, vis = (Math.min(B.right, innerWidth) - x0) / s - a[4] * 1.3, end = Math.max(x + 1, Math.min(Math.max(a[1], x + 60), side, vis));
+  if (!b) return a; const x = Math.round(r + a[4] * 2.55), f = L.querySelector('form').getBoundingClientRect(), side = f.top < B.bottom - 40 && f.left > B.left + 200 ? (f.left - x0) / s - a[4] * 1.8 : 1e4, vis = (Math.min(B.right, innerWidth) - x0) / s - a[4] * 1.3, end = Math.max(x + 1, Math.min(Math.max(a[1], x + 60), side, vis));
   return x <= a[0] ? a : [Math.min(x, vis), end, Math.min(a[2], a[3] + 26), a[3], a[4]];
 }
 function draw(k, arc) {
@@ -74,8 +80,8 @@ function dress(L, la, key) {
 let was = '';
 function tint() { const n = now(), id = n.h + n.slot; if (id !== was) { was = id; document.documentElement.style.setProperty('--slot', n.slot); }
   document.querySelectorAll('#m .hsv,#m .card.fx.mof').forEach((h) => { let o = h.querySelector(':scope>.sky-o'); if (o && o.dataset.h === id) return; if (!o) { o = document.createElement('div'); o.className = 'sky-o'; o.setAttribute('aria-hidden', 'true'); h.append(o); } o.dataset.h = id; o.innerHTML = `<svg viewBox="-50 -50 100 100">${orb(n.day ? n : { ...n, orb: '#f3cf6e' }, 23)}</svg>`; }); }
-const css = document.createElement('style'); css.textContent = `@keyframes sky-spin{to{transform:rotate(360deg)}}@keyframes sky-tw{50%{opacity:.12}}.sky-tw{animation:sky-tw 3.2s ease-in-out infinite}.sky-o{position:absolute;right:4px;top:4px;width:44px;height:44px;pointer-events:none;z-index:0}.sky-o>svg{width:100%;height:100%;display:block}
-#m .hsv,#m .card.fx.mof{background-color:var(--slot)!important;transition:background-color 1s}@media(prefers-reduced-motion:reduce){.la [style*=sky-spin],.sky-o [style*=sky-spin],.sky-tw{animation:none!important}}`; document.head.append(css);
+const css = document.createElement('style'); css.textContent = `@keyframes sky-spin{to{transform:rotate(360deg)}}@keyframes sky-back{to{transform:rotate(-360deg)}}@keyframes sky-breath{0%,100%{transform:scale(.84);opacity:.55}50%{transform:scale(1.06);opacity:1}}@keyframes sky-wave{0%{transform:scale(.46);opacity:0}22%{opacity:.4}100%{transform:scale(1);opacity:0}}@keyframes sky-ray{0%,100%{transform:scale(.95)}50%{transform:scale(1.07)}}@keyframes sky-tw{50%{opacity:.12}}.sky-tw{animation:sky-tw 3.2s ease-in-out infinite}.sky-o{position:absolute;right:4px;top:4px;width:44px;height:44px;pointer-events:none;z-index:0}.sky-o>svg{width:100%;height:100%;display:block}
+#m .hsv,#m .card.fx.mof{background-color:var(--slot)!important;transition:background-color 1s}@media(prefers-reduced-motion:reduce){.la [style*=sky-],.sky-o [style*=sky-],.sky-tw{animation:none!important}}`; document.head.append(css);
 let t = 0; const run = () => { t = 0; try { tint(); } catch (e) { /* ข้าม */ } }, soon = () => { if (!t) t = requestAnimationFrame(run); };
 new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
 const tick = () => { if (document.hidden) return; soon(); if (last && last[0] && last[0].isConnected) dress(...last); };
