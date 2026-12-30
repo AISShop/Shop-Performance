@@ -104,7 +104,7 @@ const wmark = () => { window.Watermark.set(me && me.wm, me && myN()); window.Fil
 const wide = matchMedia('(min-width:1000px)'); let lk = { login_art: 'SHOP', login_lay: 'AUTO', app_icon: 'DAY', nav_style: 'WHITE' }; try { lk = { ...lk, ...JSON.parse(localStorage.getItem('sp_look') || '{}') }; } catch (e) { /* ใช้ค่าเริ่มต้น */ } window.AppIcon.set(lk.app_icon); window.Dock.set(lk.nav_style);
 function dress() {
   const L = $('.login'); if (!L) return; const o = window.Filler.look(lk.login_art), y = lk.login_lay === 'FULL' || (lk.login_lay !== 'HALF' && wide.matches) ? 'full' : 'half';
-  L.className = 'login' + (o ? ' art ' + y : ''); L.style.cssText = o ? `--sky:${o.bg};--on:${o.fg}` : ''; $('.la', L).style.backgroundImage = o ? `url("${o.src}")` : '';
+  L.className = 'login' + (o ? ' art ' + y : ''); L.style.cssText = o ? `--sky:${o.bg};--on:${o.fg}` : ''; $('.la', L).style.backgroundImage = o ? `url("${o.src}")` : ''; if (window.Sky) window.Sky.dress(L, $('.la', L), o ? lk.login_art : 'NONE');
 }
 wide.addEventListener('change', dress);
 const relook = async () => { const r = await sb.rpc('login_look'); if (r.error || !r.data) return; lk = { ...lk, ...r.data }; try { localStorage.setItem('sp_look', JSON.stringify(lk)); } catch (e) { /* ไม่จำก็ได้ */ } window.AppIcon.set(lk.app_icon); window.Dock.set(lk.nav_style); dress(); };
