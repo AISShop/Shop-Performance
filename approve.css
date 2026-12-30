@@ -1,0 +1,21 @@
+/* หน้าอนุมัติ Export บนมือถือ : การ์ดกลางจอ (เฉพาะหน้านี้ ไม่กระทบหน้า PIN และ PC) */
+#pinw.apv{align-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(16px + env(safe-area-inset-bottom,0px));animation:apvb .18s ease-out}
+.apv .pinb{max-width:336px;border-radius:28px;padding:26px 20px 14px;gap:8px;box-shadow:0 24px 64px #0b1807a6;animation:apvc .24s cubic-bezier(.2,.8,.3,1)}
+.apv .pinb h1{font-size:21px}
+.apv .pinb .mute{font-size:14px;line-height:1.55}
+.apv .pinb [data-sub]{font-weight:600;color:var(--ink)}
+.apv .pinb [data-sub].bad{color:var(--bad,#b3261e)}
+.apv .pds{gap:12px;padding:6px 0 8px}
+.apv .pds i{display:flex;align-items:center;justify-content:center;width:52px;height:62px;border-radius:14px;border:2px solid #b9cf9f;background:#fff;color:#b6f03c;font-size:32px;font-weight:700;line-height:1;font-style:normal;font-variant-numeric:tabular-nums}
+.apv .pds i.on{background:var(--ink);border-color:var(--ink)}
+.apv .pk{grid-template-columns:repeat(3,60px);gap:9px 22px;margin:0 auto}
+.apv .pk button{width:60px;height:60px;font-size:24px}
+.apv .exgt{margin-top:2px}
+.apv .pf2{border-top:1px solid #dbe6cd;margin-top:4px;padding-top:6px;justify-content:space-between}
+.apv .pf2 .b{min-height:44px;font-size:15px}
+.apv .pf2 [data-no]{color:#b3261e}
+@keyframes apvb{from{opacity:0}}
+@keyframes apvc{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@media(max-height:640px){.apv .pinb{padding-top:16px;gap:4px}.apv .pds i{width:42px;height:48px;font-size:26px}.apv .pk{gap:6px 22px;grid-template-columns:repeat(3,52px)}.apv .pk button{width:52px;height:52px}}
+@media(max-height:480px){.apv .pk{grid-template-columns:repeat(3,64px);gap:5px 18px}.apv .pk button{width:64px;height:40px;border-radius:20px;font-size:20px}.apv .pds i{width:34px;height:36px;font-size:20px;border-radius:10px}}
+@media(prefers-reduced-motion:reduce){#pinw.apv,.apv .pinb{animation:none}}

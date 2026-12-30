@@ -92,13 +92,13 @@ async function pollPending(fromPush) {
   if (req && req.id) showApprove(req); else if (fromPush) K.toast('ไม่มีคำขอที่รออนุมัติ');
 }
 function showApprove(req) {
-  if (approving) return; approving = true; const box = window.Pin.sheet();
+  if (approving) return; approving = true; const box = window.Pin.sheet(); box.parentElement.classList.add('apv'); box.setAttribute('aria-label', 'อนุมัติ Export');
   let v = '', wait = false;
   const who = K.uaT ? K.uaT(req.ua) : '', secs0 = Math.max(0, req.secs | 0);
   box.innerHTML = `<h1>อนุมัติ Export</h1><div class="mute">Export · ${K.esc(req.descr || 'ตัวเลขเต็ม')}${who ? '<br>จาก ' + K.esc(who) : ''}</div><div class="mute" data-sub>ใส่รหัส 2 หลักที่ขึ้นบนจอ PC</div><div class="pds" aria-label="ใส่แล้ว 0 จาก 2"><i></i><i></i></div><div class="pk">${[1,2,3,4,5,6,7,8,9].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}<span></span><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="ลบ"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button></div><div class="exgt" data-t></div><div class="pf2"><button type="button" class="b bad" data-no>ไม่ใช่ฉัน</button><button type="button" class="b" data-later>ไว้ก่อน</button></div>`;
   const q = (s) => box.querySelector(s), D = [...box.querySelectorAll('.pds i')], sub = q('[data-sub]');
   const shut = () => { approving = false; window.Pin.close(); };
-  const show = () => { D.forEach((x, i) => x.className = i < v.length ? 'on' : ''); q('.pds').setAttribute('aria-label', `ใส่แล้ว ${v.length} จาก 2`); };
+  const show = () => { D.forEach((x, i) => { x.className = i < v.length ? 'on' : ''; x.textContent = v[i] || ''; }); q('.pds').setAttribute('aria-label', `ใส่แล้ว ${v.length} จาก 2`); };
   let secs = secs0; q('[data-t]').textContent = 'เหลือ ' + mmss(secs);
   const tk = setInterval(() => { secs--; q('[data-t]') && (q('[data-t]').textContent = secs > 0 ? 'เหลือ ' + mmss(secs) : 'หมดเวลา'); if (secs <= 0) { clearInterval(tk); } }, 1000);
   const bad = (m) => { v = ''; show(); sub.textContent = m; sub.className = 'bad'; q('.pds').classList.remove('sk'); void q('.pds').offsetWidth; q('.pds').classList.add('sk'); if (navigator.vibrate) navigator.vibrate(120); };
