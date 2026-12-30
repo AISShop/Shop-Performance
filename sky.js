@@ -2,14 +2,14 @@
 // ใช้ภาพวาดเดิมจาก filler.js ทุกแบบ ถอดเฉพาะฟ้ากับดวงอาทิตย์เดิมออก แล้วย้อมสีของในภาพตามแสงของเวลานั้น
 (function () {
 'use strict';
-// [ชั่วโมง, ฟ้าบน, ฟ้าล่าง, แสงที่ตกบนของในภาพ, สีดวง, ความมืด 0-1, สีพื้นช่องภาพในหน้าปกติ]
+// [ชั่วโมง, ฟ้าบน, ฟ้าล่าง, แสงที่ตกบนของในภาพ, สีดวง, ความมืด 0-1]
 const T = [
-  [0, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1, '#dfe4f7'], [4.8, '#12214a', '#4a5f92', '#7888ba', '#fff1c2', 1, '#dfe4f7'],
-  [5.8, '#6d7fb8', '#ffc9a3', '#d6bfc4', '#ff9a6b', .25, '#fbe6dc'], [6.6, '#bcd9f2', '#ffe0b0', '#fbeadb', '#ffb35c', 0, '#fdeed6'],
-  [9, '#d3eefb', '#f2f9dc', '#ffffff', '#ffd45e', 0, '#e6f4cb'], [12, '#b5e1fb', '#e4f6e6', '#ffffff', '#ffc62e', 0, '#dcf1f7'],
-  [15, '#c6e6f6', '#fbf1c4', '#fffaf0', '#ffbe3a', 0, '#f3f4cc'], [16.8, '#ffdca6', '#ffd08c', '#ffe9d0', '#ff9c33', 0, '#fde9c9'],
-  [18, '#ee9c80', '#ffcb8a', '#f5d6c8', '#ff6f3c', .12, '#fbdccb'], [18.9, '#4a4a86', '#d98a86', '#a493ba', '#ffe3b0', .7, '#ecdff0'],
-  [20, '#14234e', '#42588e', '#7a8abc', '#fff1c2', 1, '#dfe4f7'], [24, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1, '#dfe4f7']];
+  [0, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1], [4.8, '#12214a', '#4a5f92', '#7888ba', '#fff1c2', 1],
+  [5.8, '#6d7fb8', '#ffc9a3', '#d6bfc4', '#ff9a6b', .25], [6.6, '#bcd9f2', '#ffe0b0', '#fbeadb', '#ffb35c', 0],
+  [9, '#d3eefb', '#f2f9dc', '#ffffff', '#ffd45e', 0], [12, '#b5e1fb', '#e4f6e6', '#ffffff', '#ffc62e', 0],
+  [15, '#c6e6f6', '#fbf1c4', '#fffaf0', '#ffbe3a', 0], [16.8, '#ffdca6', '#ffd08c', '#ffe9d0', '#ff9c33', 0],
+  [18, '#ee9c80', '#ffcb8a', '#f5d6c8', '#ff6f3c', .12], [18.9, '#4a4a86', '#d98a86', '#a493ba', '#ffe3b0', .7],
+  [20, '#14234e', '#42588e', '#7a8abc', '#fff1c2', 1], [24, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1]];
 const RISE = 5.8, SET = 18.4;
 const rgb = (h) => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 const hex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -20,7 +20,7 @@ const hour = () => S.test != null ? S.test : Math.floor((Date.now() + 252e5) % 8
 function now() {
   const h = hour(); let i = 0; while (T[i + 1][0] <= h && i < T.length - 2) i++; const a = T[i], b = T[i + 1], p = (h - a[0]) / (b[0] - a[0]);
   const day = h >= RISE && h < SET;
-  return { h, day, top: mix(a[1], b[1], p), low: mix(a[2], b[2], p), amb: mix(a[3], b[3], p), orb: day ? mix(a[4], b[4], p) : '#fff1c2', dark: a[5] + (b[5] - a[5]) * p, slot: mix(a[6], b[6], p),
+  return { h, day, top: mix(a[1], b[1], p), low: mix(a[2], b[2], p), amb: mix(a[3], b[3], p), orb: day ? mix(a[4], b[4], p) : '#fff1c2', dark: a[5] + (b[5] - a[5]) * p,
     p: day ? (h - RISE) / (SET - RISE) : ((h + 24 - SET) % 24) / (24 - SET + RISE) };
 }
 // หมุนต่อเนื่อง : อิงนาฬิกา วาดใหม่กี่ครั้งดวงก็ไม่กระตุก
@@ -70,15 +70,8 @@ function dress(L, la, key) {
     L.style.setProperty('--sky', n.top); L.style.setProperty('--on', lum(n.top) < 150 ? '#fff' : '#1c3012');
   } catch (e) { /* วาดไม่ได้ ใช้ภาพนิ่งเดิมที่ตั้งไว้แล้ว */ }
 }
-// ---------- ช่องภาพในหน้าปกติ : สีพื้นตามเวลา และดวงเล็กหมุนที่มุม ----------
-let was = '';
-function tint() { const n = now(), id = n.h + n.slot; if (id !== was) { was = id; document.documentElement.style.setProperty('--slot', n.slot); }
-  document.querySelectorAll('#m .hsv,#m .card.fx.mof').forEach((h) => { let o = h.querySelector(':scope>.sky-o'); if (o && o.dataset.h === id) return; if (!o) { o = document.createElement('div'); o.className = 'sky-o'; o.setAttribute('aria-hidden', 'true'); h.append(o); } o.dataset.h = id; o.innerHTML = `<svg viewBox="-50 -50 100 100">${orb(n.day ? n : { ...n, orb: '#f3cf6e' }, 23)}</svg>`; }); }
-const css = document.createElement('style'); css.textContent = `@keyframes sky-spin{to{transform:rotate(360deg)}}@keyframes sky-tw{50%{opacity:.12}}.sky-tw{animation:sky-tw 3.2s ease-in-out infinite}.sky-o{position:absolute;right:4px;top:4px;width:44px;height:44px;pointer-events:none;z-index:0}.sky-o>svg{width:100%;height:100%;display:block}
-#m .hsv,#m .card.fx.mof{background-color:var(--slot)!important;transition:background-color 1s}@media(prefers-reduced-motion:reduce){.la [style*=sky-spin],.sky-o [style*=sky-spin],.sky-tw{animation:none!important}}`; document.head.append(css);
-let t = 0; const run = () => { t = 0; try { tint(); } catch (e) { /* ข้าม */ } }, soon = () => { if (!t) t = requestAnimationFrame(run); };
-new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
-const tick = () => { if (document.hidden) return; soon(); if (last && last[0] && last[0].isConnected) dress(...last); };
+const css = document.createElement('style'); css.textContent = `@keyframes sky-spin{to{transform:rotate(360deg)}}@keyframes sky-tw{50%{opacity:.12}}.sky-tw{animation:sky-tw 3.2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.la [style*=sky-spin],.sky-tw{animation:none!important}}`; document.head.append(css);
+const tick = () => { if (document.hidden) return; if (last && last[0] && last[0].isConnected) dress(...last); };
 setInterval(tick, 20000); document.addEventListener('visibilitychange', tick); addEventListener('resize', () => setTimeout(tick, 120)); if (document.fonts) document.fonts.ready.then(tick);
-const S = window.Sky = { dress, now, draw, tick, test: null }; soon();
+const S = window.Sky = { dress, now, draw, tick, test: null };
 })();

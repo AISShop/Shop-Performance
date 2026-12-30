@@ -34,7 +34,9 @@ function put(){const pg=cur();if(!pg)return;if(pg==='login'){lay(document.queryS
  }}
 let t=0;const safe=()=>{t=0;try{put();}catch(e){}},soon=()=>{if(!t)t=requestAnimationFrame(safe);};   // ภาพพลาดได้ แต่ห้ามทำให้หน้าเว็บสะดุด
 new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});addEventListener('resize',soon);soon();
+// ภาพใหม่ค่อย ๆ ซ้อนขึ้นขณะที่ภาพเก่าจางลง : ไม่มีจังหวะที่ช่องว่างเปล่า
+const swap=(o)=>{if(!o.isConnected)return;const old=[...o.children];paint(o.parentElement);const nw=o.firstElementChild;if(!nw||!old.length)return;old.forEach((x)=>{x.style.position='absolute';x.style.inset='0';o.append(x);});o.style.position='relative';nw.style.opacity='0';void nw.getBoundingClientRect();nw.style.opacity='1';old.forEach((x)=>{x.style.opacity='0';});setTimeout(()=>{old.forEach((x)=>x.remove());nw.style.opacity='';},420);};
 // สลับภาพทุก 10 วินาที เฉพาะภาพที่อยู่บนจอ
-setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.mos>.mo:not(.off)').forEach((o,i)=>setTimeout(()=>{o.classList.add('sw');setTimeout(()=>{if(o.isConnected)paint(o.parentElement);o.classList.remove('sw');},350);},i*120));},10000);
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.mos>.mo:not(.off)').forEach((o,i)=>setTimeout(()=>{swap(o);},i*120));},10000);
 window.Spots={put};
 })();
