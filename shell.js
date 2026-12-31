@@ -112,7 +112,7 @@ function strip(m, a, g, wh) {
 let PG = null, gh = null, turning = false, ghT; const idx = () => PG ? $$('button', PG).indexOf(press(PG)) : -1, bodyOf = () => $('#m > .axbd');
 function ghost(i) {
   const m = $('#m'), a = $('.ahd', m), b = $$('button', PG)[i]; if (!b) return null; if (gh && gh.i === i) return gh; dropG();
-  gh = el(`<div class="axgh"><div class="card total"><div class="name">${Art.prod(b.dataset.p)}<span>${esc(txt(b))}</span></div><i></i></div><div class="axsk"><i style="height:210px"></i></div></div>`); gh.i = i; gh.style.top = Math.max(a.offsetHeight + 2, scrollY + 66) + 'px'; m.append(gh); return gh;
+  gh = el(`<div class="axgh"><div class="card total"><div class="name">${Art.prod(b.dataset.p)}<span>${esc(txt(b))}</span></div></div><div class="axsk"><i style="height:210px"></i></div></div>`); gh.i = i; gh.style.top = Math.max(a.offsetHeight + 2, scrollY + 66) + 'px'; m.append(gh); return gh;
 }
 const dropG = () => { clearTimeout(ghT); if (gh) gh.remove(); gh = null; }, slide = (e, x, t) => { if (!e) return; e.style.transition = t ? `transform ${t}ms cubic-bezier(.2,.75,.25,1)` : 'none'; e.style.transform = x ? `translate3d(${x}px,0,0)` : ''; };
 function turn(i) {

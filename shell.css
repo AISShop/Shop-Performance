@@ -66,7 +66,7 @@ html.mob summary.card:has(>.axv){position:relative;padding:14px 40px 14px 72px;m
 .axti .sic,.dkf .sic{border-radius:0;overflow:visible}.axti .sic>rect,.dkf .sic>rect{display:none}.axti .sic g,.dkf .sic g{transform:scale(2);stroke:currentColor}html.mob .axti .sic{width:21px;height:21px}html.mob .dkf .sic{width:22px;height:22px;color:var(--ok)}
 /* เนื้อหา Dashboard เลื่อนเป็นแผ่นเดียว และแผ่นรอของ Product ถัดไป */
 .axbd{display:flex;flex-direction:column;gap:14px;min-width:0;touch-action:pan-y pinch-zoom;will-change:transform}.axbd>*{min-width:0}.axhd{visibility:hidden}
-.axgh{position:absolute;left:var(--g);right:var(--g);z-index:1;display:grid;gap:14px;will-change:transform;pointer-events:none}html.mob .axgh .total{min-height:330px}.axgh .name{display:flex;align-items:center;gap:10px}.axgh .name .sic{width:38px;height:38px}.axgh .total>i{display:block;width:122px;height:122px;border-radius:50%;border:14px solid #345024;margin:16px 0 0}
+.axgh{position:absolute;left:var(--g);right:var(--g);z-index:1;display:grid;gap:14px;will-change:transform;pointer-events:none}html.mob .axgh .total{min-height:330px}.axgh .name{display:flex;align-items:center;gap:10px}.axgh .name .sic{width:38px;height:38px}
 .ax-sw>.axbd{animation:axsw .16s ease-out}@keyframes axsw{from{opacity:.35}}
 /* แถบสีเข้มติดขอบบนเสมอ : iPhone ใช้สีนี้เป็นพื้นแถบสถานะ จึงไม่มีหมอกขาวทับหัว */
 .axst{display:none}.axin .axst{display:block;position:fixed;z-index:5;left:0;right:0;top:0;height:calc(var(--top0) + 5px);background:var(--ink)}html.mob .wrap:has(>#m){background:#f1f5ea;min-height:100dvh}
