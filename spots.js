@@ -24,7 +24,6 @@ function put(){const pg=cur();if(!pg)return;if(pg==='login'){lay(document.queryS
  m.querySelectorAll('.grid>.fx:not(.svs)').forEach((f)=>{f.classList.add('mof');lay(f,'fx','fxm',p||'*');});
  if(app){
   const v=m.querySelector('.hsv');if(v&&!v.querySelector('.mos')){v.innerHTML='';lay(v,'hs','',"*");}
-  if(['branch','product','staff','target','teams','user','sec'].includes(pg))lay(a,'hd','ch',key,{right:'18px',bottom:'-14px',width:'92px',height:'46px'});
   if(pg==='load')lay(document.querySelector('#dz'),'dz','dzs',key);
   if(pg==='report'){const x=[...m.querySelectorAll('button')].find((b)=>/Export Excel/.test(b.textContent));if(x)lay(x.parentElement,'mi','mid',key);}
   if(pg==='person'){const g=[...m.children].filter((x)=>x.offsetHeight>200&&!x.classList.contains('mos')).pop();if(g&&g.nextElementSibling==null&&!m.querySelector('.total'))under(g,key,84);}
