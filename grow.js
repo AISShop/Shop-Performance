@@ -18,7 +18,7 @@ const css = document.createElement('style'); css.textContent = `
 // 3B น้ำในวง : สีตามสถานะของวง ตัวเลขอยู่บนน้ำเสมอ · เต็ม 100% = เหนือตัวเลขนิดเดียว ไม่เต็มวง จึงเห็นผิวน้ำเสมอ
 const TONE = { ok: ['#cdeca0', '#b4de7b'], warn: ['#fbe3b6', '#f7d394'], bad: ['#f9d3cd', '#f3bdb4'], mute: ['#e3ead9', '#d3ddc5'] }; 
 // น้ำ = รูปทรงเดียวที่อยู่ในวงพอดี : ไม่ใช้การตัดขอบหรือแอนิเมชันแยกชั้น iPhone จึงวาดเหมือนทุกเครื่อง
-const sea = (y, ph, amp) => { let d = 'M19 60'; for (let x = 20; x <= 100; x++) { const h = Math.sqrt(1681 - (x - 60) ** 2), v = Math.max(60 - h, Math.min(60 + h, y + amp * Math.sin(x * .1571 + ph))); d += `L${x} ${v.toFixed(1)}`; } return d + 'L101 60A41 41 0 0 1 19 60Z'; };
+const sea = (y, ph, amp) => { const P = []; for (let x = 19; x <= 101; x += .5) { const h = Math.sqrt(Math.max(0, 1681 - (x - 60) ** 2)), v = y + amp * Math.sin(x * .1571 + ph); if (v < 60 + h) P.push([x, Math.max(60 - h, v), 60 + h]); } if (P.length < 2) return ''; const f = (n) => n.toFixed(1); return 'M' + P.map((p) => p[0] + ' ' + f(p[1])).join('L') + 'L' + P.reverse().map((p) => p[0] + ' ' + f(p[2])).join('L') + 'Z'; };
 const fill = (w, y, t) => { w.children[0].setAttribute('d', sea(y - 2.5, 2.4 - t * 1.3, 3.2)); w.children[1].setAttribute('d', sea(y, t, 3.2)); };
 const ring = (s) => { const a = s.querySelector('.ar'); return a ? parseFloat(a.getAttribute('stroke-dasharray')) || 0 : 0; };
 const lvl = (f) => 101 - Math.min(100, f) * .66;
