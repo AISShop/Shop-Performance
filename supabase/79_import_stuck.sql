@@ -26,3 +26,4 @@ begin
   insert into public.import_log(kind,file_region,file_date,file_name,md5,source) values(p_kind,p_region,p_date,left(app.clean(p_file),200),p_md5,who) returning id into v;
   return v;
 end $function$;
+alter function public.import_begin(text,text,date,text,text,text) set statement_timeout to '60s';
