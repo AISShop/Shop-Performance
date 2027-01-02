@@ -4,12 +4,12 @@
 'use strict';
 // [ชั่วโมง, ฟ้าบน, ฟ้าล่าง, แสงที่ตกบนของในภาพ, สีดวง, ความมืด 0-1]
 const T = [
-  [0, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1], [4.8, '#12214a', '#4a5f92', '#7888ba', '#fff1c2', 1],
+  [0, '#0b1838', '#2b4a78', '#7391a8', '#fff1c2', 1], [4.8, '#12214a', '#4a5f92', '#7b95ab', '#fff1c2', 1],
   [5.8, '#6d7fb8', '#ffc9a3', '#d6bfc4', '#ff9a6b', .25], [6.6, '#bcd9f2', '#ffe0b0', '#fbeadb', '#ffb35c', 0],
   [9, '#d3eefb', '#f2f9dc', '#ffffff', '#ffd45e', 0], [12, '#b5e1fb', '#e4f6e6', '#ffffff', '#ffc62e', 0],
   [15, '#c6e6f6', '#fbf1c4', '#fffaf0', '#ffbe3a', 0], [16.8, '#ffdca6', '#ffd08c', '#ffe9d0', '#ff9c33', 0],
   [18, '#ee9c80', '#ffcb8a', '#f5d6c8', '#ff6f3c', .12], [18.9, '#2d5a84', '#f2b58c', '#a3abb6', '#ffe3b0', .7],
-  [20, '#14234e', '#42588e', '#7a8abc', '#fff1c2', 1], [24, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1]];
+  [20, '#14234e', '#42588e', '#7d99ae', '#fff1c2', 1], [24, '#0b1838', '#2b4a78', '#7391a8', '#fff1c2', 1]];
 const RISE = 5.8, SET = 18.4;
 const rgb = (h) => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 const hex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
