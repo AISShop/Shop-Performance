@@ -7,7 +7,7 @@ const $ = (s, r) => (r || document).querySelector(s), RD = matchMedia('(prefers-
 const st = (S, k, v) => { try { if (v === undefined) return JSON.parse(S().getItem(k)); if (v === null) S().removeItem(k); else S().setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 const L = () => localStorage, S = () => sessionStorage;
 const M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const nice = (v) => { const m = /^(\d{4})(\d\d)(\d\d)(\w*)$/.exec(v); return m && M[m[2] - 1] ? `${+m[3]} ${M[m[2] - 1]} ${m[1]}${m[4] ? ' · ' + m[4].toUpperCase() : ''}` : v; };
+const nice = (v) => { const m = /^(\d{4})(\d\d)(\d\d)([a-z]?)(\d*)$/.exec(v); if (m && m[5] && M[m[2] - 1]) return `Version ${m[5]} · ${+m[3]} ${M[m[2] - 1]} ${m[1]}`; return m && M[m[2] - 1] ? `${+m[3]} ${M[m[2] - 1]} ${m[1]}${m[4] ? ' · ' + m[4].toUpperCase() : ''}` : v; };
 let box = null, tm = 0, last = 0, later = 0, dirty = false, miss = 0;
 const shut = () => { if (!box) return; const b = box; box = null; clearTimeout(tm); b.classList.remove('on'); setTimeout(() => b.remove(), RD ? 0 : 260); };
 function pop(done, sub, html) {

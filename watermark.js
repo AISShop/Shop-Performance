@@ -2,6 +2,8 @@
 (function () {
 'use strict';
 const FF = 'Prompt, "Noto Sans Thai", Tahoma, sans-serif', COL = '#6f8f52', DEG = -20;
+// เลขเวอร์ชันต่อท้ายลายน้ำบนจอ : ภาพหน้าจอทุกภาพบอกได้ว่ามาจากเวอร์ชันไหน
+const VN = (/[?&]v=\d{8}[a-z](\d+)/.exec((document.currentScript || {}).src) || [])[1];
 let who = null, el = null;
 const now = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value])); return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`; };
 const rows = () => who.text ? [who.text, `${who.user} · ${now()}`] : [who.user, now()];
@@ -11,7 +13,7 @@ function screen() {
   if (!who) { if (el) el.remove(); el = null; return; }
   if (!el || !el.isConnected) { el = document.createElement('div'); el.id = 'wm'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
   const w = innerWidth < 700 ? 390 : 520, h = innerWidth < 700 ? 310 : 340, [a, b] = rows();
-  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><g transform='translate(${w / 2} ${h / 2}) rotate(${DEG})' fill='${COL}' fill-opacity='.2' text-anchor='middle' font-family='Prompt,Tahoma,sans-serif' font-weight='600'><text y='-3' font-size='17'>${esc(a)}</text><text y='18' font-size='13'>${esc(b)}</text></g></svg>`)}")`;
+  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><g transform='translate(${w / 2} ${h / 2}) rotate(${DEG})' fill='${COL}' fill-opacity='.2' text-anchor='middle' font-family='Prompt,Tahoma,sans-serif' font-weight='600'><text y='-3' font-size='17'>${esc(a)}</text><text y='18' font-size='13'>${esc(b + (VN ? ' · V' + VN : ''))}</text></g></svg>`)}")`;
 }
 // รูป : วาดทับ canvas ที่ทำเสร็จแล้ว nx ช่อง x ny ช่อง
 function mark(x, cx, cy, s, op) {
