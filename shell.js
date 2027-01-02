@@ -15,8 +15,10 @@ const txt = (e) => e ? e.textContent.replace(/\s+/g, ' ').trim() : '', aNo = (t)
 
 // ---------- แผ่นเลือกจากด้านล่าง ----------
 document.body.insertAdjacentHTML('beforeend', `<div id="axr">${RE}</div><div id="axs"><u></u><div role="dialog" aria-modal="true"><s></s><h2></h2><section></section></div></div>`);
-const S = $('#axs'), P = $('div', S), B = $('section', S), open = () => S.classList.contains('on'), close = () => { if (!open()) return; S.classList.remove('on'); H.classList.remove('axfile'); document.body.style.overflow = ''; }; $('u', S).onclick = close;
-function sheet(t, n) { $('h2', S).textContent = t; P.setAttribute('aria-label', t); B.replaceChildren(...n); P.scrollTop = 0; S.classList.add('on'); document.body.style.overflow = 'hidden'; }
+const S = $('#axs'), P = $('div', S), B = $('section', S), open = () => S.classList.contains('on'), close = () => { if (!open()) return; S.classList.remove('on'); H.classList.remove('axfile'); document.body.style.overflow = ''; if (S.parentNode !== document.body) document.body.append(S); }; $('u', S).onclick = close;
+// หน้าต่าง <dialog> อยู่ชั้นบนสุดของเบราว์เซอร์เสมอ แผ่นเลือกต้องเข้าไปอยู่ข้างใน ไม่งั้นจะโดนบังและกดไม่ได้
+document.addEventListener('close', (e) => { if (e.target.contains(S)) close(); }, true);
+function sheet(t, n) { $('h2', S).textContent = t; P.setAttribute('aria-label', t); B.replaceChildren(...n); P.scrollTop = 0; const D = [...document.querySelectorAll('dialog[open]')].pop(); if (D && !D.contains(S)) { D.append(S); S.getBoundingClientRect(); } S.classList.add('on'); document.body.style.overflow = 'hidden'; }
 // L = [{ t ข้อความ, i ไอคอน, on, off }] ยาวเกิน 12 รายการมีช่องค้นหา
 function list(t, L, pick) {
   const u = el('<ul></ul>'), F = L.length > 12 ? el(`<label class="axq">${SR}<input type="search" placeholder="ค้นหา" aria-label="ค้นหา"></label>`) : null;

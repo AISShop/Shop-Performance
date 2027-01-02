@@ -299,3 +299,5 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 /* รายวัน : ต่ำกว่าวันเดียวกันของเดือนก่อน */
 .days b.lt,.atr span.lt{color:#c62828!important}
 .upd.tp{place-items:start center;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+/* ช่องวันที่บน iPhone : ไม่ล้นกรอบ และสูงเท่าช่องอื่น */
+.ed input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;min-width:0;max-width:100%;min-height:48px;text-align:left}.ed input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
