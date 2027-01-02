@@ -197,11 +197,14 @@ html.dock #m{max-width:100%;min-width:0}html.dock #m .f{min-width:0;max-width:10
 @media(min-width:700px){#pinw{align-items:center}.pinb{border-radius:26px}}@media(max-height:720px){.pk{grid-template-columns:repeat(3,60px);gap:8px 24px}.pk button{width:60px;height:60px;font-size:24px}}
 @media(prefers-reduced-motion:reduce){.pds.sk{animation:none}}
 @media(max-width:860px) and (min-height:481px){.login.half:has(#pn){height:100dvh;min-height:0}.login.half:has(#pn) .hero{flex:1 1 0!important;height:auto;min-height:150px;max-height:320px;padding:calc(20px + env(safe-area-inset-top,0px)) 24px 0}.login:has(#pn) .hero .t{font-size:26px!important}.login:has(#pn) .hero .t br{display:none}.login.half:has(#pn) form{flex:0 0 auto;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}}
-@media(max-height:480px){.login:has(#pn) .hero{display:none}.pk{grid-template-columns:repeat(3,64px);gap:6px 18px}.pk button{width:64px;height:46px;border-radius:23px;font-size:21px}#pn,.pinb{gap:4px!important;padding-top:8px!important;padding-bottom:6px!important}.pf2 .b{min-height:34px;padding-top:2px;padding-bottom:2px}}
+@media(max-height:480px) and (max-width:599px){.login:has(#pn) .hero{display:none}}
+@media(max-height:480px){.pk{grid-template-columns:repeat(3,64px);gap:6px 18px}.pk button{width:64px;height:46px;border-radius:23px;font-size:21px}#pn,.pinb{gap:4px!important;padding-top:8px!important;padding-bottom:6px!important}.pf2 .b{min-height:34px;padding-top:2px;padding-bottom:2px}}
 @media(max-width:860px) and (max-height:600px){.login.half:has(#pn) .hero{min-height:96px}.login:has(#pn) .la{display:none}}
 @media(max-width:860px) and (min-height:481px){.login.half:has(#pn) .la{height:calc(100% - 98px - env(safe-area-inset-top,0px))!important;-webkit-mask-image:linear-gradient(transparent,#000 12%);mask-image:linear-gradient(transparent,#000 12%)}}
 @media(max-width:860px) and (min-height:601px) and (max-height:710px){.login.half:has(#pn) .hero>div:last-child{display:none}.login.half:has(#pn) .la{height:100%!important}}
 @media(min-width:600px) and (max-width:860px) and (min-height:900px){.login.half:has(#pn) .hero{max-height:none}.login.half:has(#pn) form{padding-bottom:7vh}}
+/* มือถือตะแคงจอ หน้า PIN : ภาพซ้าย แป้นตัวเลขขวา */
+@media(max-height:480px) and (min-width:600px) and (max-width:999px){.login.half:has(#pn){flex-wrap:nowrap;height:100dvh;min-height:0}.login.half:has(#pn) .hero{display:flex;flex:1 1 0!important;min-height:0;max-height:none;height:auto;padding:20px 20px 0 calc(24px + env(safe-area-inset-left,0px))}.login.half:has(#pn) .la{display:block;height:calc(100% - 84px)!important}.login.half:has(#pn) .hero .t{font-size:24px!important}.login.half:has(#pn) form{flex:1 1 0;min-width:0;padding:8px calc(16px + env(safe-area-inset-right,0px)) 8px 16px}.login form>[data-sp]{display:none!important}}
 
 /* ลูกตาแสดง / ซ่อนยอดเงิน */
 .ey{cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-8px 0;padding:8px 0 8px 8px;white-space:nowrap;border-radius:8px}.ey .ic{display:block;width:17px;height:17px;flex:none;opacity:.75}.ey:focus-visible{outline:2px solid var(--lime)}
