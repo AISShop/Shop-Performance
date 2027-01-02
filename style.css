@@ -296,3 +296,5 @@ html.pc .mnu .tabs .pcp{padding:0 14px}@media(max-width:1180px){html.pc .mnu .ta
 .exgb .pds{margin-top:4px}@media(min-width:700px){.exg .pds .pds{gap:16px}}
 @media(prefers-reduced-motion:reduce){.exg{}}
 /* approve sheet: 2 จุด ใช้แป้นเดียวกับ PIN */
+/* รายวัน : ต่ำกว่าวันเดียวกันของเดือนก่อน */
+.days b.lt,.atr span.lt{color:#c62828!important}
