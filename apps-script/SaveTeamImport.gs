@@ -54,7 +54,7 @@ function svtLeft_(id) {
     var f = it.next(), k = f.getId(), stamp = String(f.getLastUpdated().getTime());
     if (svtKnown_(f.getName()) && P.getProperty('SAVE_' + k) === stamp && !P.getProperty('SAVEBAD_' + k) && P.getProperty('SAVENOMASK_' + k) !== stamp) out.push(f);
   }
-  return out;
+  return out.sort(function (a, b) { return a.getDateCreated().getTime() - b.getDateCreated().getTime(); });   // เก่าไปใหม่ : สำเนาที่เหลือเป็นไฟล์ล่าสุด
 }
 function svtMask_(f) {
   var P = PropertiesService.getScriptProperties(), name = f.getName();
