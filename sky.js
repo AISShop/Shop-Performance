@@ -8,7 +8,7 @@ const T = [
   [5.8, '#6d7fb8', '#ffc9a3', '#d6bfc4', '#ff9a6b', .25], [6.6, '#bcd9f2', '#ffe0b0', '#fbeadb', '#ffb35c', 0],
   [9, '#d3eefb', '#f2f9dc', '#ffffff', '#ffd45e', 0], [12, '#b5e1fb', '#e4f6e6', '#ffffff', '#ffc62e', 0],
   [15, '#c6e6f6', '#fbf1c4', '#fffaf0', '#ffbe3a', 0], [16.8, '#ffdca6', '#ffd08c', '#ffe9d0', '#ff9c33', 0],
-  [18, '#ee9c80', '#ffcb8a', '#f5d6c8', '#ff6f3c', .12], [18.9, '#4a4a86', '#d98a86', '#a493ba', '#ffe3b0', .7],
+  [18, '#ee9c80', '#ffcb8a', '#f5d6c8', '#ff6f3c', .12], [18.9, '#2d5a84', '#f2b58c', '#a3abb6', '#ffe3b0', .7],
   [20, '#14234e', '#42588e', '#7a8abc', '#fff1c2', 1], [24, '#0b1838', '#2b4a78', '#6f80b4', '#fff1c2', 1]];
 const RISE = 5.8, SET = 18.4;
 const rgb = (h) => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
@@ -59,10 +59,24 @@ function draw(k, arc) {
   const i = AT[k] ? body.indexOf(AT[k]) : 0, back = i > 0 ? body.slice(0, i) : '', front = i > 0 ? body.slice(i) : body;
   return { n, svg: `<svg viewBox="0 0 720 320" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="display:block;overflow:visible"><defs>${amb(defs)}${keep.join('')}<linearGradient id="skA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${n.top}"/><stop offset=".85" stop-color="${n.low}"/></linearGradient><linearGradient id="skB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${n.top}"/><stop offset="1" stop-color="${n.top}" stop-opacity="0"/></linearGradient></defs><rect width="720" height="320" fill="url(#skA)"/>${stars(d)}${amb(back)}${back ? '<rect width="720" height="70" fill="url(#skB)"/>' : ''}${sky}${amb(front)}</svg>` };
 }
+// ภาพพื้นที่ใน place.js : ใช้ฟ้า แสง ดวงอาทิตย์ / พระจันทร์ ชุดเดียวกัน
+function scene(k, h, arc) {
+  const keep = S.test; if (h != null) S.test = h; const n = now(); S.test = keep; const q = window.Place.art(k, n), amb = (s) => n.amb === '#ffffff' ? s : s.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, (c) => mul(c, n.amb)), a = arc || [170, 550, 128, 46, 24], x = a[0] + (a[1] - a[0]) * n.p, y = a[2] - (a[2] - a[3]) * Math.sin(Math.PI * n.p), id = 'sc' + (scene.i = (scene.i || 0) + 1);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="display:block"><defs>${amb(q.defs)}<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${n.top}"/><stop offset=".72" stop-color="${n.low}"/></linearGradient></defs><rect width="720" height="320" fill="url(#${id})"/>${stars(n.dark)}<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${orb(n, a[4])}</g>${amb(q.body)}</svg>`;
+}
 // ---------- หน้า Login / PIN ----------
 let last = null;
 function dress(L, la, key) {
-  last = [L, la, key]; if (!L || !la || key === 'NONE') { if (la) { la.innerHTML = ''; la.style.cssText = ''; } return; }
+  last = [L, la, key];
+  if (key === 'AREA10' && window.Place && L && la) {   // สุ่มภาพใหม่ทุกครั้งที่เปิดหน้า ครบทุกภาพก่อนวนซ้ำ
+    try {
+      const n = now(), k = L.dataset.pl || (L.dataset.pl = window.Place.next()), arc = free(L, la, [170, 550, 128, 46, 24]), id = k + n.h + arc.map(Math.round);
+      if (la.dataset.sky !== id || !la.firstChild) { la.innerHTML = scene(k, null, arc); la.dataset.sky = id; }
+      la.style.backgroundImage = 'none'; la.style.webkitMaskImage = la.style.maskImage = 'none'; L.style.setProperty('--sky', n.top); L.style.setProperty('--on', lum(n.top) < 150 ? '#fff' : '#1c3012');
+    } catch (e) { /* วาดไม่ได้ ใช้ภาพนิ่งเดิมที่ตั้งไว้แล้ว */ }
+    return;
+  }
+  if (!L || !la || key === 'NONE') { if (la) { la.innerHTML = ''; la.style.cssText = ''; } return; }
   try {
     const u = window.Filler.look(key), k = (window.Filler.list.find((q) => window.Filler.src(q[0]) === u.src) || ['SHOP'])[0], n = now(), arc = free(L, la, ARC[k]), id = k + n.h + arc.map(Math.round);
     if (la.dataset.sky !== id || !la.firstChild) { const r = draw(k, arc); if (!r) return; la.innerHTML = r.svg; la.dataset.sky = id; }
@@ -73,5 +87,5 @@ function dress(L, la, key) {
 const css = document.createElement('style'); css.textContent = `@keyframes sky-spin{to{transform:rotate(360deg)}}@keyframes sky-tw{50%{opacity:.12}}.sky-tw{animation:sky-tw 3.2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.la [style*=sky-spin],.sky-tw{animation:none!important}}`; document.head.append(css);
 const tick = () => { if (document.hidden) return; if (last && last[0] && last[0].isConnected) dress(...last); };
 setInterval(tick, 20000); document.addEventListener('visibilitychange', tick); addEventListener('resize', () => setTimeout(tick, 120)); if (document.fonts) document.fonts.ready.then(tick);
-const S = window.Sky = { dress, now, draw, tick, test: null };
+const S = window.Sky = { scene, lum, dress, now, draw, tick, test: null };
 })();
