@@ -203,6 +203,9 @@ html.dock #m{max-width:100%;min-width:0}html.dock #m .f{min-width:0;max-width:10
 @media(max-width:860px) and (min-height:481px){.login.half:has(#pn) .la{height:calc(100% - 98px - env(safe-area-inset-top,0px))!important;-webkit-mask-image:linear-gradient(transparent,#000 12%);mask-image:linear-gradient(transparent,#000 12%)}}
 @media(max-width:860px) and (min-height:601px) and (max-height:710px){.login.half:has(#pn) .hero>div:last-child{display:none}.login.half:has(#pn) .la{height:100%!important}}
 @media(min-width:600px) and (max-width:860px) and (min-height:900px){.login.half:has(#pn) .hero{max-height:none}.login.half:has(#pn) form{padding-bottom:7vh}}
+/* แอปเว้นขอบกล้องซ้ายขวาที่ body ไว้แล้ว : หน้าเข้าระบบ / PIN ให้ภาพชิดขอบจอ แล้วเว้นเฉพาะตัวหนังสือ */
+html.dock .login{margin-left:calc(-1*env(safe-area-inset-left,0px));margin-right:calc(-1*env(safe-area-inset-right,0px))}
+@media(max-height:480px) and (min-width:600px) and (max-width:999px){.login.half .hero{padding-left:calc(24px + env(safe-area-inset-left,0px))}.login.half form{padding-right:calc(24px + env(safe-area-inset-right,0px))}}
 /* มือถือตะแคงจอ หน้า PIN : ภาพซ้าย แป้นตัวเลขขวา */
 @media(max-height:480px) and (min-width:600px) and (max-width:999px){.login.half:has(#pn){flex-wrap:nowrap;height:100dvh;min-height:0}.login.half:has(#pn) .hero{display:flex;flex:1 1 0!important;min-height:0;max-height:none;height:auto;padding:20px 20px 0 calc(24px + env(safe-area-inset-left,0px))}.login.half:has(#pn) .la{display:block;height:calc(100% - 84px)!important}.login.half:has(#pn) .hero .t{font-size:24px!important}.login.half:has(#pn) form{flex:1 1 0;min-width:0;padding:8px calc(16px + env(safe-area-inset-right,0px)) 8px 16px}.login form>[data-sp]{display:none!important}}
 
