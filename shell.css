@@ -2,7 +2,7 @@
 html.mob{--g:16px;--card2:0 1px 2px #1b331212,0 6px 18px #1b33120f;--top0:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 html.mob.axin{background:var(--ink)}html.mob.axin body{background:var(--ink);overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;min-height:100dvh}
 html.mob :is(input,textarea){-webkit-user-select:text;user-select:text}html.mob :is(button,summary,label){touch-action:manipulation}
-.sic{display:block;flex:none;width:44px;height:44px;border-radius:30%;overflow:hidden}.axx{display:none!important}
+.sic{display:block;flex:none;width:44px;height:44px;border-radius:30%;overflow:hidden}.sic.arc{border-radius:0;overflow:visible}.axx{display:none!important}
 .axh{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;opacity:0!important;pointer-events:none!important;padding:0!important;border:0!important;margin:0!important}
 html.mob .mb{display:none!important}html.mob .wrap:has(>#m){gap:0;padding-left:0;padding-right:0;max-width:none}html.mob #m{padding:0 var(--g)!important;gap:14px;max-width:none;position:relative;overflow-x:clip}
 html.mob #nw{top:calc(var(--top0) + 56px);bottom:auto}html.mob #sp:not([hidden]){margin:0 var(--g) 14px}html.mob #sp{order:2}html.mob .wrap:has(>#m)>#m{order:1}
