@@ -43,12 +43,15 @@ async function check() {
 // ---------- หลังอัปเดต ----------
 function after() {
   const old = st(L, 'sp_ver'), back = st(S, 'sp_back'), was = old ? old !== V : !!st(L, 'sp_look'); st(S, 'sp_back', null); if (!was) { st(L, 'sp_ver', V); return; }   // จำว่าแจ้งแล้ว ต่อเมื่อข้อความขึ้นจริงเท่านั้น
-  const t0 = Date.now(), w = setInterval(() => {
-    if (!$('nav [data-go]') || document.body.style.overflow === 'hidden') return;
-    // รอให้หน้าโหลดเสร็จและแอปอยู่บนจอก่อน (รอไม่เกิน 12 วินาที) ข้อความจะได้ไม่หายไประหว่างโหลด
-    if (document.visibilityState !== 'visible' || (Date.now() - t0 < 12e3 && $('#m .wait, #m .axsk'))) return; clearInterval(w);
+  const t0 = Date.now(); let told = false;
+  const tell = (top) => { if (told) return; told = true; const d = pop(1, nice(V), '<button type="button" class="go" data-k>ตกลง</button>'); if (top) d.classList.add('tp'); d.onclick = shut; tm = setTimeout(shut, 20000); st(L, 'sp_ver', V); };
+  const w = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (!$('nav [data-go]')) { if ($('.login form')) tell(1); return; }   // หน้าใส่ PIN / เข้าระบบ : แจ้งด้านบนทันที ไม่บังแป้นตัวเลข
+    // รอให้หน้าโหลดเสร็จก่อน (รอไม่เกิน 12 วินาที) ข้อความจะได้ไม่หายไประหว่างโหลด
+    if (document.body.style.overflow === 'hidden' || (Date.now() - t0 < 12e3 && $('#m .wait, #m .axsk'))) return; clearInterval(w);
     const b = back && back !== 'home' && $(`nav [data-go="${back}"]`); if (b) b.click();
-    const d = pop(1, nice(V), '<button type="button" class="go" data-k>ตกลง</button>'); d.onclick = shut; tm = setTimeout(shut, 20000); st(L, 'sp_ver', V);
+    tell();
   }, 400);
 }
 addEventListener('input', (e) => { if (e.isTrusted && e.target.closest && e.target.closest('form')) dirty = true; }, true);
